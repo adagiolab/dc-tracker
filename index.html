@@ -385,7 +385,7 @@ ${!ag?`<p class="empty">No data centres yet. Add one under Data centres, import 
 <button id="imp" type="button">Import Excel template</button><button id="addy" type="button"${S.ro?" disabled":""}>Add yearly data</button><button id="sub" class="pri" type="button"${canSubmit?"":" disabled"}>Submit ${year}</button></div>
 ${blk.length?`<p class="blk" style="margin:10px 0 0">Add a barrier reason for ${blk.map(i=>esc(i.dc)).join(", ")} before you submit.</p>`:""}</div>
 <div class="grid2"><div><h3>Open issues (${list.length})</h3>${list.length?`<ul class="gaps">${list.map(i=>`<li${i.block?' class="blk"':""}>${esc(i.dc)}: ${esc(i.t)}</li>`).join("")}</ul>`:`<p>None. Ready to submit.</p>`}</div>
-<div><h3>How this works</h3><p class="note">Enter or import your DCs and their yearly energy in MWh, including 2020. Clear the issues in red, then submit. MDDI-SPR reviews and either marks the year reviewed or returns it with a note. Editing after review reopens it.</p></div></div>
+<div><h3>How this works</h3><p class="note">Enter or import your DCs and their yearly energy in MWh, including 2020. Clear the issues in red, then submit. The central team reviews it and either marks the year reviewed or returns it with a note. Editing after review reopens it.</p></div></div>
 <h3 style="margin-top:24px">Data centres</h3>
 <table class="stack"><thead><tr><th>ID</th><th>Name</th><th class="n">MWh ${year}</th><th class="n">PUE</th><th>Flag</th><th>Platinum</th><th>Barriers</th></tr></thead><tbody>${rows}</tbody></table><p class="note">Click a DC to edit it, including its barriers.</p>`}
 </div></section>`;
@@ -645,7 +645,7 @@ function demoData(){
     submissions:[sub("Agency A",10),sub("Agency B",3),sub("Agency D",8),sub("Agency E",9)],
     reviews:[rev("Agency A","Reviewed",5),rev("Agency D","Returned",4,"DC007 IT energy rose 10% from 2024. Confirm the figure or correct it."),rev("Agency E","Reviewed",6)],
     cfg:{target:1.39,margin:0.3,sp:24,low:30,cut:20,gmScope:[],gef:{2020:0.408,2021:0.406,2022:0.417,2023:0.4413,2024:0.42,2025:0.42,2026:0.43,2027:0.435,2028:0.44,2029:0.445,2030:0.451}},
-    names:{"demo-a":"Agency A owner","demo-b":"Agency B owner","demo-c":"Agency C owner","demo-d":"Agency D owner","demo-e":"Agency E owner","demo-r":"MDDI-SPR reviewer"}};
+    names:{"demo-a":"Agency A owner","demo-b":"Agency B owner","demo-c":"Agency C owner","demo-d":"Agency D owner","demo-e":"Agency E owner","demo-r":"Central reviewer"}};
 }
 let liveMe=null;
 function setDemo(on){
