@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DC carbon and efficiency tracker</title>
+<meta name="claude:search" content="A shared tracker for public-sector data centres. Agencies enter each DC's yearly energy, a 2020 baseline, Green Mark status and barrier reasons, then submit each year for review. Insights show fleet electricity against the 20% cut from 2020, what drove the change, Green Mark coverage, barriers, PUE and emissions. A clean admin dashboard with a left sidebar, white cards on light grey and a green accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f7,#0c1210);--sf:light-dark(#fff,#131b18);--ink:light-dark(#1d2125,#e7edea);--mute:light-dark(#6b7280,#98a59f);--line:light-dark(#e5e7ea,#25302b);--card:light-dark(#f7f8f9,#18221e);--em:#00b386;--emi:light-dark(#00795b,#3fd6a8);--ems:light-dark(#e4f6ef,#123128);--red:light-dark(#d92d3a,#ff7a83);--pl:light-dark(#bfe9da,#2a5a49)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+h1,h2,h3{font-weight:700;line-height:1.15;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(24px,2.6vw,32px)}h2{font-size:20px;margin-bottom:14px}h3{font-size:16px}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+aside{background:var(--sf);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;padding:0 8px;line-height:1.2}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--em);flex:none;display:grid;place-items:center}
+.brand i::after{content:"";width:10px;height:10px;border-radius:3px;background:#fff}
+nav{display:flex;flex-direction:column;gap:2px}
+nav a{color:var(--mute);text-decoration:none;padding:9px 10px;border-radius:8px;font-weight:500;min-height:40px;display:flex;align-items:center;gap:10px}
+nav a svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a:hover{background:var(--card);color:var(--ink)}
+nav a[aria-current]{background:var(--ems);color:var(--emi);font-weight:600}
+.foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:0 4px}
+#st{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+#st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--em)}
+.main{padding:24px clamp(16px,3vw,36px) 48px}
+#demobar{max-width:1200px;margin:0 auto 16px;background:light-dark(#fff6dd,#3a3010);color:light-dark(#6b4c00,#f3d58a);border:1px solid light-dark(#f2dfa6,#5a4a1a);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:500}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px;border-right:0;border-bottom:1px solid var(--line)}nav{flex-direction:row;overflow-x:auto;width:100%;order:3}nav a{flex:none}.foot{margin:0 0 0 auto;flex-direction:row;align-items:center}}
+.wrap{max-width:1200px;margin:0 auto;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:22px}
+p.wrap{background:none;border:0}
+section{padding-block:0 16px}
+.hero{margin-bottom:16px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px}
+@media(max-width:980px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero .sub{font-size:16px;margin:10px 0 0;max-width:62ch;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpis small{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.kpis strong{font-size:26px;font-weight:700;line-height:1.2;display:block;margin-top:2px}
+.kpis em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.chart{border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column}
+.bars{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;align-items:end;height:200px;margin-top:22px}
+.bar{display:flex;flex-direction:column-reverse;height:100%;position:relative}
+.bar i{display:block}.bar i:last-child{border-radius:4px 4px 0 0}
+.bar span{position:absolute;bottom:calc(var(--h) + 4px);left:-4px;right:-4px;text-align:center;font-size:11px;font-weight:600;color:var(--mute)}
+.yrs{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;font-size:12px;text-align:center;border-top:1px solid var(--line);padding-top:6px;color:var(--mute)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-top:10px;color:var(--mute)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.c-a{background:var(--ink)}.c-p{background:var(--em)}.c-n{background:var(--pl)}
+.wf{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;height:220px;margin-top:26px;border-bottom:1px solid var(--line)}
+.wf div{position:relative}
+.wf i{position:absolute;left:0;right:0;display:block;border-radius:4px}
+.wf span{position:absolute;left:-6px;right:-6px;text-align:center;font-size:13px;font-weight:700}
+.wf .tot{background:var(--ink)}.wf .dn{background:var(--em)}.wf .up{background:var(--red)}
+.wf .tl{position:absolute;left:0;right:0;border-top:2px dashed var(--red);z-index:1}
+.wf .tl b{position:absolute;right:0;top:-21px;font-size:12px;font-weight:600;color:var(--red);background:var(--sf);padding:0 4px}
+.wfl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;font-size:12px;text-align:center;padding-top:6px;line-height:1.2;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:600;color:var(--mute);background:var(--card);border-bottom:1px solid var(--line)}
+thead th:first-child{border-radius:8px 0 0 8px}thead th:last-child{border-radius:0 8px 8px 0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr[data-k]{cursor:pointer}tbody tr[data-k]:hover{background:var(--card)}
+.hb{display:grid;grid-template-columns:6em minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:13px;margin:8px 0}
+.hb .tr{position:relative;height:14px;background:var(--card);border-radius:99px}
+.hb .tr i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:99px}
+.hb .tr i.ov{background:var(--red)}
+.hb .tr b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--em)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--card);color:var(--mute);white-space:nowrap;line-height:1.6}
+.tag.gap{background:light-dark(#fff4d6,#3a3010);color:light-dark(#8a5a00,#f3d58a)}.tag.act{background:light-dark(#fdecee,#3a1519);color:var(--red)}.tag.ok{background:var(--ems);color:var(--emi)}.tag.bad{background:var(--red);color:#fff}.tag.sub{background:light-dark(#e8eeff,#18234a);color:light-dark(#2d4fc4,#9db2ff)}
+.bar-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.bar-tools h2{margin:0 auto 0 0}
+button,select,input,textarea{font:inherit;font-size:15px}
+button{min-height:40px;padding:8px 14px;border:1px solid var(--line);background:var(--sf);color:var(--ink);font-weight:600;border-radius:8px;cursor:pointer}
+button:hover{background:var(--card)}
+button.pri{background:var(--em);color:#fff;border-color:var(--em)}button.pri:hover{background:#00a079}
+button.del{border-color:var(--red);color:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}
+aside button{width:100%}
+input,select,textarea{min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--sf);color:var(--ink);width:100%;font-size:16px}
+select.auto{width:auto}
+:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+dialog{border:0;border-radius:14px;padding:0;width:min(760px,96vw);background:var(--sf);color:var(--ink);box-shadow:0 24px 60px #0004}
+dialog::backdrop{background:#0006}
+dialog form{padding:24px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:16px 0}
+.fields label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:5px}
+.fields .wide{grid-column:1/-1}
+.fields small{font-weight:400;color:var(--mute)}
+fieldset.chk{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600}
+fieldset.chk label{flex-direction:row;align-items:center;gap:8px;font-weight:400;font-size:14px;min-height:34px}
+fieldset.chk input{width:18px;min-height:18px;height:18px;flex:none;accent-color:var(--em)}
+.err{color:var(--red);font-weight:600;min-height:1.5em}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.acts .del{margin-right:auto}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--sf);padding:8px 8px 8px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;box-shadow:0 8px 24px #0003}
+#toast button{min-height:34px}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:10px;text-align:center;color:var(--mute)}
+.note{font-size:12px;color:var(--mute)}
+.lev{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.lev div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.lev strong{font-size:26px;font-weight:700;display:block;line-height:1.2;color:var(--emi)}
+.lev small{font-size:13px;color:var(--mute)}
+ul.gaps{margin:0;padding-left:1.2em}
+ul.gaps li{margin:4px 0}
+.panel{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:16px;margin-bottom:20px}
+.cnt{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:18px}
+.cnt div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.cnt strong{display:block;font-size:24px;font-weight:700;line-height:1.2}
+.cnt small{font-size:12px;color:var(--mute)}
+.blk{color:var(--red);font-weight:600}
+@media(max-width:600px){.wrap{padding:16px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app"><aside><div class="brand"><i aria-hidden="true"></i>DC carbon and<br>efficiency tracker</div>
+<nav id="nav"><a href="#insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Insights</a><a href="#agency"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg>My agency</a><a href="#submissions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Submissions</a><a href="#dcs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>Data centres</a><a href="#annual"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Yearly data</a><a href="#planned"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Planned DCs</a><a href="#factors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Factors</a></nav>
+<div class="foot"><button id="demo" type="button">Show demo data</button><span id="st" role="status">Connecting…</span></div></aside>
+<div class="main"><div id="demobar" hidden>Demo data: made-up agencies and figures. Nothing you change here is saved.</div>
+<main id="main"><p class="wrap" style="padding-block:40px">Loading…</p></main></div></div>
+<dialog id="dlg"><form id="frm" novalidate></form></dialog>
+<input type="file" id="xl" accept=".xlsx" hidden>
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
+<script>
+{
+const BAR=["Cooling plant run by landlord or building owner","Leased space; lease terms block works","Building age or structure limits upgrades","No sub-metering, so performance is unknown","Due to close or migrate soon","No budget approved","Security or uptime rules limit downtime for works","Other"];
+const L={type:["Standalone DC","DC in office building","LAN/server room","Commercial colocation","Other"],own:["State-owned","Commercially owned (leased)"],status:["Existing","Newly commissioned","Downsizing","To be decommissioned","Decommissioned"],yn:["Yes","No"],cool:["Air-cooled CRAC (DX)","Chilled-water CRAH/CRAC","In-row chilled water","Rear-door heat exchanger","Direct liquid / immersion","Mixed"],meter:["Dedicated IT and facility meters","Facility meter only","Building meter only (estimated)","No meter"],work:["CPU","GPU","CPU and GPU"],kind:["Actual","Projected"],basis:["Metered","Estimated from bills","Estimated other"],method:["Jan–Apr actual × 3","Prior year actual","Year-to-date run rate","Capacity-based estimate","Other (explain in note)"]};
+const DCF=[["id","DC ID","key","Unique, e.g. DC014"],["agency","Agency","text"],["name","DC name","text"],["type","DC type","sel",L.type],["own","Ownership","sel",L.own],["status","Status","sel",L.status],["comm","Year commissioned","int"],["exit","Planned exit year","int","Leave blank only if none planned"],["into","Consolidating into (DC ID)","text"],["gm","Green Mark Platinum","sel",L.yn],["gmYear","Year GM awarded","int"],["barriers","Barriers to reaching target PUE or Platinum","multi",BAR,"Required if the DC is above target PUE or lacks Platinum"],["barrierNote","Barrier note","text","Required if you pick Other"],["cool","Cooling type","sel",L.cool],["plant","Agency runs its own cooling plant","sel",L.yn,"No = shared building chiller; estimate its energy"],["meter","Metering level","sel",L.meter],["work","Workload","sel",L.work],["cap","Max design IT capacity (kW)","num","Nameplate critical IT load"],["area","Data hall area (sqm)","num"],["mail","Data owner mailbox","text","Team mailbox, not a person"],["rem","Remarks","area"]];
+const ANF=[["dc","DC","dc"],["year","Year","int"],["kind","Actual or projected","sel",L.kind],["basis","2020 baseline basis","sel",L.basis,"Required for 2020 actual rows"],["method","Projection method","sel",L.method,"Required for projected years"],["note","Method note","text","Required for projections and estimated baselines"],["fac","Total facility energy (MWh)","num","All electricity into the DC: IT, cooling, losses, lighting. MWh, not kWh"],["it","IT equipment energy (MWh)","num","Measured at UPS output or PDUs"],["water","Water use (m³)","num","Blank = unknown. 0 only if truly none"],["itkw","Average IT load (kW)","num"],["nr","Normal-density racks","int"],["nkw","Avg normal rack load (kW)","num"],["hr","High-density racks","int","Racks above about 15 kW"],["hkw","Avg high-density rack load (kW)","num"],["sp","Cooling set point (°C)","num"],["pue25","Measured PUE at 25% IT load","num","Optional; compares directly with the GreenGov target"]];
+const PLF=[["id","DC ID","key"],["agency","Agency","text"],["name","DC name or project","text"],["top","Expected TOP year","int"],["cil","Critical IT load (MW)","num"],["pue","Target PUE","num"],["util","Expected IT utilisation (%)","num","100 gives an upper bound"],["appr","Approval status","text"],["rem","Remarks","area"]];
+const DEF={target:1.39,margin:0.3,sp:24,low:30,cut:20,gef:{2023:0.4413,2030:0.451},gmScope:[]};
+const YRS=[2020,2021,2022,2023,2024,2025,2026,2027,2028,2029,2030];
+const COLS=["dcs","annual","planned","submissions","reviews"];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>typeof v==="number"&&isFinite(v)?v:null;
+const f0=v=>v==null?"–":Math.round(v).toLocaleString("en-SG");
+const f2=v=>v==null?"–":v.toFixed(2);
+const pct=v=>v==null?"–":Math.round(v*100)+"%";
+const pct1=v=>v==null?"–":(v*100).toFixed(1)+"%";
+const sgn=(v,f)=>v==null?"–":(v>0?"+":v<0?"−":"")+f(Math.abs(v));
+const day=t=>t?new Date(t).toLocaleDateString("en-SG",{day:"numeric",month:"short"}):"–";
+const safeId=s=>String(s).trim().replace(/[^A-Za-z0-9_\-.~:@+]/g,"-").slice(0,120);
+const keyOf=(col,o)=>col==="annual"?`${o.dc}_${o.year}`:col==="submissions"||col==="reviews"?`${o.agency}_${o.year}`:o.id;
+const $=s=>document.querySelector(s);
+
+const blank=()=>Object.fromEntries(COLS.map(c=>[c,new Map()]));
+const LIVE={...blank(),cfg:null};
+const S={...blank(),cfg:null,ready:Object.fromEntries(COLS.map(c=>[c,0])),ro:false,demo:false};
+let myAg=null,db=null,dl=null,usr=null,me="anon",reviewer=false,year=null,userYear=false,lastDel=null,tq={},bf="",NAMES={},asked=new Set();
+
+const cfg=()=>{const c=S.cfg||{};return{target:num(c.target)??DEF.target,margin:num(c.margin)??DEF.margin,sp:num(c.sp)??DEF.sp,low:num(c.low)??DEF.low,cut:num(c.cut)??DEF.cut,gef:c.gef&&typeof c.gef==="object"?c.gef:(S.cfg?{}:DEF.gef),gmScope:Array.isArray(c.gmScope)?c.gmScope:[]}};
+const gef=y=>{const v=num(cfg().gef[y]);return v>0?v:null};
+const who=id=>!id?"someone":id===me?"you":NAMES[id]||"someone";
+
+function calc(a){
+  const c=cfg(),d=S.dcs.get(a.dc),fac=num(a.fac),it=num(a.it),g=gef(a.year);
+  const pue=fac>0&&it>0?fac/it:null,t=fac!=null&&g?fac*g:null;
+  const util=num(a.itkw)!=null&&num(d?.cap)>0?a.itkw/d.cap:null;
+  const ex=pue!=null?Math.max(0,fac-it*c.target):null,exT=ex!=null&&g?ex*g:null;
+  const wue=num(a.water)!=null&&it>0?a.water/it:null;
+  let flag,sev="gap";
+  if(fac==null)flag="Missing facility energy";
+  else if(it==null)flag="Missing IT energy";
+  else if(a.kind==="Projected"&&!a.method)flag="Projected without method";
+  else if(a.year===2020&&a.kind==="Actual"&&!a.basis)flag="2020 baseline basis not set";
+  else if(String(a.basis||"").startsWith("Estimated")&&!a.note)flag="Estimated baseline without method note";
+  else if(!g)flag="No grid factor for this year";
+  else if(pue<1)flag="Check data: PUE below 1";
+  else{sev="act";
+    if(pue>c.target+c.margin)flag="High PUE";
+    else if(pue>c.target)flag="Above target PUE";
+    else if(num(a.sp)!=null&&a.sp<c.sp)flag="Raise cooling set point";
+    else if(util!=null&&util<c.low/100)flag="Low utilisation";
+    else{sev="ok";flag=d?.meter==="Dedicated IT and facility meters"?"OK":"OK, PUE estimated"}}
+  return{pue,t,util,ex,exT,wue,g,flag,sev};
+}
+const ACTION={"High PUE":"Audit cooling and airflow: containment, blanking panels, chiller efficiency.","Above target PUE":"Tune cooling and power chain to close the gap to target.","Raise cooling set point":"Move the set point toward 24–27 °C (ASHRAE recommended range).","Low utilisation":"Consolidate into a larger, more efficient DC.","OK, PUE estimated":"Install dedicated IT and facility meters.","Missing IT energy":"Meter IT load at UPS output.","Missing facility energy":"Collect facility energy from the utility bill or BMS.","Projected without method":"Record how the projection was made.","No grid factor for this year":"Add the year's grid factor under Factors.","Check data: PUE below 1":"Facility energy must exceed IT energy; check units."};
+
+function plannedCalc(p){
+  const cil=num(p.cil),pu=num(p.pue),u=num(p.util),top=num(p.top);
+  const mwh=cil!=null&&pu!=null&&u!=null?cil*pu*(u/100)*8760:null;
+  return{mwh,in2030:top!=null?top<=2030:null,gap:pu!=null?pu-cfg().target:null};
+}
+
+function yearStats(y){
+  const c=cfg(),rows=[...S.annual.values()].filter(a=>a.year===y).map(a=>({a,r:calc(a)}));
+  const both=rows.filter(x=>num(x.a.fac)>0&&num(x.a.it)>0);
+  const facB=both.reduce((s,x)=>s+x.a.fac,0),itB=both.reduce((s,x)=>s+x.a.it,0);
+  const sum=k=>rows.reduce((s,x)=>s+(x.r[k]||0),0);
+  return{rows,n:rows.filter(x=>num(x.a.fac)>0).length,it:itB,pue:itB>0?facB/itB:null,t:rows.some(x=>x.r.t!=null)?sum("t"):null,exT:sum("exT"),above:both.filter(x=>x.r.pue>c.target).length,nBoth:both.length,proj:rows.filter(x=>x.a.kind==="Projected").length};
+}
+
+/* ---------- FR-2: change since 2020, split three ways ---------- */
+// pairs: [2020 MWh or null, year MWh or null] per DC
+function split(pairs){
+  let base=0,cur=0,ex=0,cl=0,nw=0;
+  for(const[b,v]of pairs){if(b!=null)base+=b;if(v!=null)cur+=v;if(b!=null&&v!=null)ex+=v-b;else if(b!=null)cl-=b;else if(v!=null)nw+=v}
+  if(Math.abs(ex+cl+nw-(cur-base))>1e-6)throw new Error("Progress split does not add up");
+  return{base,cur,ex,cl,nw};
+}
+{const t=split([[100,80],[50,null],[null,40]]);console.assert(t.base===150&&t.cur===120&&t.ex===-20&&t.cl===-50&&t.nw===40,"FR-2 acceptance case failed")}
+const opMWh=(id,y)=>{const a=S.annual.get(`${id}_${y}`);return a&&a.kind==="Actual"&&num(a.fac)>0?a.fac:null};
+const preBase=d=>num(d.comm)!=null&&d.comm<=2020;
+const operating=(d,y)=>d.status!=="Decommissioned"&&(num(d.comm)==null||d.comm<=y);
+function progress(y){
+  const ids=new Set([...S.annual.values()].map(a=>a.dc));
+  const r=split([...ids].map(id=>[opMWh(id,2020),opMWh(id,y)]));
+  const dcs=[...S.dcs.values()];
+  r.missBase=dcs.filter(d=>preBase(d)&&opMWh(d.id,2020)==null).map(d=>d.id);
+  r.missY=y===2020?[]:dcs.filter(d=>operating(d,y)&&opMWh(d.id,y)==null).map(d=>d.id);
+  r.est=[...ids].reduce((s,id)=>{const a=S.annual.get(`${id}_2020`);return s+(opMWh(id,2020)!=null&&String(a.basis||"").startsWith("Estimated")?a.fac:0)},0);
+  r.target=r.base*(1-cfg().cut/100);r.chg=r.base?(r.cur-r.base)/r.base:null;
+  r.incomplete=r.missBase.length+r.missY.length>0;
+  return r;
+}
+const gmIn=d=>{const s=cfg().gmScope;return!s.length||s.includes(d.type)};
+const needsBarrier=(d,y)=>{if(!operating(d,y))return false;const a=S.annual.get(`${d.id}_${y}`),p=a?calc(a).pue:null;return(p!=null&&p>cfg().target)||(gmIn(d)&&d.gm!=="Yes")};
+
+/* ---------- FR-5: agency status and open issues ---------- */
+const agencies=()=>[...new Set([...S.dcs.values()].map(d=>d.agency).filter(Boolean))].sort();
+function agStatus(ag,y){
+  const k=`${ag}_${y}`,sub=S.submissions.get(k),rev=S.reviews.get(k);
+  const mine=[...S.dcs.values()].filter(d=>d.agency===ag),ids=new Set(mine.map(d=>d.id));
+  const rows=[...S.annual.values()].filter(a=>a.year===y&&ids.has(a.dc));
+  const last=[...mine,...rows].filter(x=>x.updatedAt).sort((a,b)=>b.updatedAt-a.updatedAt)[0];
+  const sAt=num(sub?.at)||0,rAt=num(rev?.at)||0;
+  let st,note="",at=Math.max(sAt,rAt),by=rAt>sAt?rev.by:sub?.by;
+  if(rAt>sAt){st=rev.status==="Reviewed"?"Reviewed":"Returned";note=rev.note||"";
+    if(st==="Reviewed"&&last&&last.updatedAt>rAt){st="In progress";note=`Edited after review by ${who(last.updatedBy)}`;at=last.updatedAt;by=last.updatedBy}}
+  else if(sAt)st="Submitted";
+  else{st=rows.length?"In progress":"Not started";if(last){at=last.updatedAt;by=last.updatedBy}}
+  return{st,note,at,by};
+}
+const ST_TAG={"Not started":"gap","In progress":"","Submitted":"sub","Returned":"bad","Reviewed":"ok"};
+const stTag=s=>`<span class="tag ${ST_TAG[s]}">${esc(s)}</span>`;
+function issues(ag,y){
+  const out=[],c=cfg();
+  for(const d of[...S.dcs.values()].filter(d=>d.agency===ag).sort((a,b)=>a.id.localeCompare(b.id))){
+    if(preBase(d)){const b=S.annual.get(`${d.id}_2020`);
+      if(opMWh(d.id,2020)==null)out.push({dc:d.id,t:"No 2020 baseline"});
+      else{const f=calc(b);if(f.sev==="gap")out.push({dc:d.id,t:"2020: "+f.flag})}}
+    if(operating(d,y)&&!(y===2020&&preBase(d))){const a=S.annual.get(`${d.id}_${y}`);
+      if(!a)out.push({dc:d.id,t:`No ${y} data`});else{const f=calc(a);if(f.sev==="gap")out.push({dc:d.id,t:`${y}: ${f.flag}`})}}
+    if(needsBarrier(d,y)&&!(d.barriers?.length))out.push({dc:d.id,t:"Needs a barrier reason (above target PUE or no Platinum)",block:true});
+    if(d.barriers?.includes("Other")&&!d.barrierNote)out.push({dc:d.id,t:"Barrier 'Other' needs a note",block:true});
+  }
+  return out;
+}
+const issueText=(ag,y,list)=>[`${ag}: open issues for ${y}`,...list.map(i=>`- ${i.dc}: ${i.t}`)].join("\n");
+
+/* ---------- views ---------- */
+function pickYear(){
+  const ys=[...new Set([...S.annual.values()].map(a=>a.year))].sort();
+  if(!userYear||!ys.includes(year))year=ys.filter(y=>[...S.annual.values()].some(a=>a.year===y&&a.kind==="Actual"&&num(a.fac)>0)).pop()??ys[ys.length-1]??new Date().getFullYear();
+  return ys.length?ys:[year];
+}
+const yearSel=ys=>`<label style="font-weight:600">Year <select id="ysel" class="auto">${ys.map(y=>`<option${y===year?" selected":""}>${y}</option>`).join("")}</select></label>`;
+const bindYear=()=>{const s=$("#ysel");if(s)s.onchange=e=>{year=+e.target.value;userYear=true;render()}};
+
+function waterfall(p,y){
+  const steps=[["2020",0,p.base,"tot"],["Existing DCs",p.base,p.base+p.ex,p.ex<=0?"dn":"up"],["Closures",p.base+p.ex,p.base+p.ex+p.cl,"dn"],["New DCs",p.base+p.ex+p.cl,p.cur,"up"],[String(y),0,p.cur,"tot"]];
+  const mx=Math.max(1,...steps.flatMap(s=>[s[1],s[2]]),p.target)*1.08;
+  const cols=steps.map(([lab,a,b,cl],i)=>{const lo=Math.min(a,b),hi=Math.max(a,b),v=i===0||i===4?b:b-a;
+    return`<div title="${esc(lab)}: ${f0(v)} MWh"><i class="${cl}" style="bottom:${lo/mx*100}%;height:${Math.max(.5,(hi-lo)/mx*100)}%"></i><span style="bottom:calc(${hi/mx*100}% + 3px)">${i===0||i===4?f0(v):sgn(v,f0)}</span></div>`}).join("");
+  return`<div class="wf" role="img" aria-label="Fleet MWh ${f0(p.base)} in 2020, existing DCs ${sgn(p.ex,f0)}, closures ${sgn(p.cl,f0)}, new DCs ${sgn(p.nw,f0)}, ${f0(p.cur)} in ${y}">${cols}<div class="tl" style="bottom:${p.target/mx*100}%"><b>${cfg().cut}% cut: ${f0(p.target)}</b></div></div><div class="wfl">${steps.map(s=>`<span>${esc(s[0])}</span>`).join("")}</div>`;
+}
+
+function insights(){
+  const ys=pickYear(),c=cfg(),s=yearStats(year),pv=yearStats(year-1),p=progress(year);
+  const ops=[...S.dcs.values()].filter(d=>operating(d,year)&&gmIn(d)),plat=ops.filter(d=>d.gm==="Yes");
+  const delta=(a,b,f)=>a!=null&&b!=null&&b!==0?`${a>=b?"+":"−"}${f(Math.abs(a-b))} vs ${year-1}`:"no prior year";
+  let head,sub;
+  if(!p.base&&!p.cur){head=`No energy data for ${year} yet`;sub="Add data centres and yearly data, or show the demo data."}
+  else if(year===2020){head=`2020 baseline: ${f0(p.base)} MWh across the fleet`;sub=`${pct(p.base?p.est/p.base:null)} of it is estimated. The ${c.cut}% target is ${f0(p.target)} MWh.`}
+  else if(p.incomplete){head=`Incomplete baseline: ${p.missBase.length+p.missY.length} DC${p.missBase.length+p.missY.length===1?"":"s"} missing`;sub=`Partial figure: ${f0(p.cur)} MWh in ${year} against ${f0(p.base)} MWh in 2020 (${sgn(p.chg,pct1)}). No pass or fail until every DC has 2020 and ${year} data.`}
+  else{const met=p.cur<=p.target;head=`Fleet electricity ${p.chg<=0?"down":"up"} ${pct1(Math.abs(p.chg))} from 2020 in ${year}, against a ${c.cut}% cut target`;
+    sub=`${met?"Target met.":`${f0(p.cur-p.target)} MWh short of the target.`} Existing DCs ${p.ex<=0?"cut":"added"} ${f0(Math.abs(p.ex))} MWh and closures removed ${f0(-p.cl)} MWh, but new DCs added ${f0(p.nw)} MWh.`}
+  // emissions trend
+  const plan=[...S.planned.values()].map(x=>({x,r:plannedCalc(x)}));
+  const tr=YRS.map(y=>{const st=yearStats(y),g=gef(y);let act=0,prj=0;st.rows.forEach(({a,r})=>{if(r.t!=null)(a.kind==="Projected"?prj+=r.t:act+=r.t)});
+    const pl=g?plan.reduce((s2,{x,r})=>s2+(r.mwh!=null&&num(x.top)!=null&&x.top<=y?r.mwh*g:0),0):0;return{y,act,prj,pl,tot:act+prj+pl,g}});
+  const mx=Math.max(1,...tr.map(t=>t.tot));
+  const bars=tr.map(t=>`<div class="bar" style="--h:${t.tot/mx*100}%" title="${t.y}: ${f0(t.tot)} tCO2e">${t.tot?`<span>${t.tot>=1e4?(t.tot/1e3).toFixed(t.tot>=1e5?0:1)+"k":f0(t.tot)}</span>`:""}<i class="c-a" style="height:${t.act/mx*100}%"></i><i class="c-p" style="height:${t.prj/mx*100}%"></i><i class="c-n" style="height:${t.pl/mx*100}%"></i></div>`).join("");
+  const noG=tr.filter(t=>!t.g).map(t=>t.y);
+  // where to act
+  const act=s.rows.filter(x=>x.r.exT>0).sort((a,b)=>b.r.exT-a.r.exT),totEx=act.reduce((q,x)=>q+x.r.exT,0);
+  const actRows=act.slice(0,8).map(({a,r})=>{const d=S.dcs.get(a.dc)||{};return`<tr data-k="annual:${esc(a.dc)}_${a.year}" tabindex="0"><td>${esc(a.dc)}</td><td>${esc(d.name||"")}</td><td class="n">${f2(r.pue)}</td><td class="n">${f0(r.exT)}</td><td class="n">${pct(r.exT/totEx)}</td><td>${esc(ACTION[r.flag]||r.flag)}</td></tr>`}).join("");
+  // green mark by agency
+  const byAg={};ops.forEach(d=>{(byAg[d.agency||"No agency"]??=[]).push(d)});
+  const gmRows=Object.entries(byAg).sort().map(([ag,l])=>{const no=l.filter(d=>d.gm!=="Yes");return`<tr><td>${esc(ag)}</td><td class="n">${l.length-no.length} / ${l.length}</td><td>${no.length?no.map(d=>`${esc(d.id)} ${esc(d.name||"")}`).join(", "):"All Platinum"}</td></tr>`}).join("");
+  // barriers
+  const bRows=barrierRows(year);
+  // pue bars
+  const pr=s.rows.filter(x=>x.r.pue!=null).sort((a,b)=>b.r.pue-a.r.pue),pmax=Math.max(c.target+0.5,...pr.map(x=>x.r.pue));
+  const pb=pr.map(({a,r})=>`<div class="hb"><span>${esc(a.dc)}</span><div class="tr"><i class="${r.pue>c.target?"ov":""}" style="width:${r.pue/pmax*100}%"></i><b style="left:${c.target/pmax*100}%"></b></div><span class="n">${f2(r.pue)}</span></div>`).join("");
+  // gaps
+  const fc={};s.rows.forEach(({r})=>{if(r.sev==="gap"||r.flag==="OK, PUE estimated")fc[r.flag]=(fc[r.flag]||0)+1});
+  const shared=[...S.dcs.values()].filter(d=>d.plant==="No"&&d.status!=="Decommissioned").length;
+  const gaps=[...Object.entries(fc).map(([k,v])=>`<li>${esc(k)}: ${v} DC${v>1?"s":""}</li>`),p.missBase.length?`<li>No 2020 baseline: ${p.missBase.map(esc).join(", ")}</li>`:"",p.missY.length?`<li>No ${year} actuals: ${p.missY.map(esc).join(", ")}</li>`:"",shared?`<li>${shared} DC${shared>1?"s":""} on a shared building chiller: check chiller energy is in facility energy</li>`:"",noG.length?`<li>No grid factor for ${noG.join(", ")}: emissions for those years are left out</li>`:""].join("");
+  // planned
+  const in30=plan.filter(q=>q.r.in2030),cil=in30.reduce((q,{x})=>q+(num(x.cil)||0),0);
+  const wp=cil?in30.reduce((q,{x})=>q+(num(x.cil)||0)*(num(x.pue)||0),0)/cil:null,over=plan.filter(q=>q.r.gap>0).map(q=>q.x.id);
+  const per01=s.it&&gef(year)?s.it*0.01*gef(year):null;
+  const proj=s.proj?`<p class="note">${s.proj} projected row${s.proj===1?"":"s"} in ${year}: only actual rows count toward the target.</p>`:"";
+  $("#main").innerHTML=`
+<div class="hero"><div class="wrap"><div>
+${yearSel(ys)}
+<h1 style="margin-top:14px">${esc(head)}</h1><p class="sub">${esc(sub)}</p>
+<div class="kpis">
+<div><small>Fleet electricity ${year}</small><strong>${f0(p.cur)}</strong><em>MWh · 2020: ${f0(p.base)}</em></div>
+<div><small>Change since 2020</small><strong>${year===2020?"–":sgn(p.chg,pct1)}</strong><em>target −${c.cut}%${p.incomplete?" · incomplete":""}</em></div>
+<div><small>Green Mark Platinum</small><strong>${plat.length} / ${ops.length}</strong><em>operating DCs in scope</em></div>
+<div><small>2020 baseline estimated</small><strong>${pct(p.base?p.est/p.base:null)}</strong><em>of baseline MWh</em></div>
+</div></div>
+<div class="chart"><div class="bar-tools" style="margin:0"><h3 style="margin-right:auto">What moved fleet electricity (MWh)</h3><button id="pcsv" type="button">Download CSV</button></div>
+${p.base||p.cur?waterfall(p,year):`<p class="empty">Needs 2020 and ${year} actuals.</p>`}
+<div class="key"><span><i class="c-a"></i>Fleet total</span><span><i style="background:var(--em)"></i>Cut</span><span><i style="background:var(--red)"></i>Added</span></div>
+${p.incomplete&&year!==2020?`<p class="note"><strong>Incomplete baseline.</strong> Missing: ${[...p.missBase.map(x=>x+" (2020)"),...p.missY.map(x=>`${x} (${year})`)].map(esc).join(", ")}.</p>`:""}${proj}
+</div></div></div>
+<section><div class="wrap grid2">
+<div><h2>Emissions and efficiency, ${year}</h2>
+<div class="kpis" style="margin-top:0">
+<div><small>Emissions</small><strong>${f0(s.t)}</strong><em>tCO2e · ${delta(s.t,pv.t,v=>f0(v))}</em></div>
+<div><small>Fleet PUE</small><strong>${f2(s.pue)}</strong><em>energy-weighted · ${s.above} of ${s.nBoth} above ${c.target}</em></div>
+<div><small>Excess above target PUE</small><strong>${f0(s.exT)}</strong><em>tCO2e a year to win back</em></div>
+<div><small>DCs reporting</small><strong>${s.n} / ${[...S.dcs.values()].filter(d=>operating(d,year)).length}</strong><em>operating DCs</em></div>
+</div></div>
+<div class="chart"><h3>Emissions 2020–2030 (tCO2e)</h3>
+<div class="bars" style="--n:${YRS.length}">${bars}</div><div class="yrs" style="--n:${YRS.length}">${YRS.map(y=>`<span>${String(y).slice(2)}</span>`).join("")}</div>
+<div class="key"><span><i class="c-a"></i>Actual</span><span><i class="c-p"></i>Projected</span><span><i class="c-n"></i>Planned DCs</span></div>
+${noG.length?`<p class="note">No grid factor yet for ${noG.join(", ")}.</p>`:""}</div>
+</div></section>
+<section><div class="wrap"><h2>Where to act in ${year}</h2>
+${actRows?`<table class="stack"><thead><tr><th>DC</th><th>Name</th><th class="n">PUE</th><th class="n">Excess tCO2e</th><th class="n">Share</th><th>Next step</th></tr></thead><tbody>${actRows}</tbody></table><p class="note">Excess = facility energy above what the DC would use at PUE ${c.target}, times the grid factor. Click a row to edit it.</p>`:`<p class="empty">No DC is above the target PUE in ${year}, or energy data is missing.</p>`}
+</div></section>
+<section class="pink"><div class="wrap grid2">
+<div><h2>Green Mark Platinum by agency</h2>${gmRows?`<table class="stack"><thead><tr><th>Agency</th><th class="n">Platinum</th><th>Without Platinum</th></tr></thead><tbody>${gmRows}</tbody></table>`:`<p>No operating DCs in scope.</p>`}<p class="note">Operating DCs${c.gmScope.length?` of type ${esc(c.gmScope.join(", "))}`:" of all types"}. Change scope under Factors.</p></div>
+<div><div class="bar-tools"><h2>What stops DCs improving</h2><select id="bf" class="auto" aria-label="Filter barriers by agency"><option value="">All agencies</option>${agencies().map(a=>`<option${a===bf?" selected":""}>${esc(a)}</option>`).join("")}</select><button id="bcsv" type="button">CSV</button></div>
+${bRows.length?`<table class="stack"><thead><tr><th>Barrier</th><th class="n">DCs</th><th class="n">MWh ${year}</th><th class="n">Excess MWh</th></tr></thead><tbody>${bRows.map(r=>`<tr><td>${esc(r.b)}</td><td class="n">${r.n}</td><td class="n">${f0(r.mwh)}</td><td class="n">${f0(r.ex)}</td></tr>`).join("")}</tbody></table>`:`<p>No barriers recorded${bf?" for "+esc(bf):""}.</p>`}
+<p class="note">A DC can have several barriers, so rows overlap. Excess MWh = energy above PUE ${c.target}.</p></div>
+</div></section>
+<section><div class="wrap"><h2>Levers</h2><div class="lev">
+<div><strong>${f0(per01)}</strong><small>tCO2e a year for each 0.01 cut in fleet PUE</small></div>
+<div><strong>${f0(totEx)}</strong><small>tCO2e a year if every DC met PUE ${c.target}</small></div>
+<div><strong>${cil?cil.toLocaleString("en-SG"):"–"} MW</strong><small>planned IT load operating by 2030, weighted target PUE ${wp?wp.toFixed(3):"–"}</small></div>
+<div><strong>${over.length}</strong><small>planned DC${over.length===1?"":"s"} with target PUE above ${c.target}${over.length?": "+over.map(esc).join(", "):""}</small></div>
+</div></div></section>
+<section><div class="wrap grid2">
+<div><h2>PUE by DC, ${year}</h2>${pb||`<p class="empty">Needs facility and IT energy.</p>`}<p class="note">Green line = target ${c.target}. Red = above target. The target is set at 25% IT load; annual PUE is an average, so read this as indicative.</p></div>
+<div><h2>Data gaps</h2>${gaps?`<ul class="gaps">${gaps}</ul>`:`<p>None for ${year}.</p>`}</div>
+</div></section>`;
+  bindYear();
+  $("#bf").onchange=e=>{bf=e.target.value;render()};
+  $("#bcsv").onclick=()=>out(`dc-barriers-${year}${bf?"-"+safeId(bf):""}.csv`,[["Barrier","DCs","DC IDs",`Facility MWh ${year}`,"Excess MWh"],...bRows.map(r=>[r.b,r.n,r.ids.join(" "),r.mwh.toFixed(0),r.ex.toFixed(0)])]);
+  $("#pcsv").onclick=()=>out(`dc-progress-${year}.csv`,[["Measure","MWh"],["2020 fleet",p.base],["Existing DCs",p.ex],["Closures",p.cl],["New DCs",p.nw],[`${year} fleet`,p.cur],[`Target (${c.cut}% cut)`,p.target],["Change since 2020",p.chg==null?"":(p.chg*100).toFixed(1)+"%"],["Estimated share of 2020",p.base?(p.est/p.base*100).toFixed(1)+"%":""],["Status",p.incomplete?`Incomplete baseline: ${p.missBase.length+p.missY.length} DCs missing`:"Complete"]]);
+}
+function barrierRows(y){
+  const m={};
+  [...S.dcs.values()].filter(d=>(!bf||d.agency===bf)&&d.barriers?.length).forEach(d=>{const a=S.annual.get(`${d.id}_${y}`),r=a?calc(a):null;
+    d.barriers.forEach(b=>{const o=m[b]??={b,n:0,ids:[],mwh:0,ex:0};o.n++;o.ids.push(d.id);o.mwh+=num(a?.fac)||0;o.ex+=r?.ex||0})});
+  return Object.values(m).sort((a,b)=>b.mwh-a.mwh);
+}
+
+function agencyView(){
+  const ys=pickYear(),ags=agencies();
+  let ag=myAg;if(ag==null)try{ag=localStorage.getItem("dc.myAgency")}catch(e){}
+  if(!ags.includes(ag))ag=ags[0]||"";
+  const st=ag?agStatus(ag,year):null,list=ag?issues(ag,year):[],blk=list.filter(i=>i.block);
+  const mine=[...S.dcs.values()].filter(d=>d.agency===ag).sort((a,b)=>a.id.localeCompare(b.id));
+  const canSubmit=ag&&!blk.length&&!["Submitted","Reviewed"].includes(st.st)&&!S.ro;
+  const rows=mine.map(d=>{const a=S.annual.get(`${d.id}_${year}`),r=a?calc(a):null;return`<tr data-k="dcs:${esc(d.id)}" tabindex="0"><td>${esc(d.id)}</td><td>${esc(d.name||"")}</td><td class="n">${f0(num(a?.fac))}</td><td class="n">${f2(r?.pue)}</td><td>${r?`<span class="tag ${r.sev}">${esc(r.flag)}</span>`:operating(d,year)?`<span class="tag gap">No ${year} row</span>`:esc(d.status||"")}</td><td>${d.gm==="Yes"?"Yes":"No"}</td><td>${d.barriers?.length?esc(d.barriers.join("; ")):needsBarrier(d,year)?`<span class="blk">Needed</span>`:"–"}</td></tr>`}).join("");
+  $("#main").innerHTML=`<section><div class="wrap">
+<div class="bar-tools"><h2>My agency</h2>${ags.length?`<label style="font-weight:600">Agency <select id="agsel" class="auto">${ags.map(a=>`<option${a===ag?" selected":""}>${esc(a)}</option>`).join("")}</select></label>`:""}${yearSel(ys)}</div>
+${!ag?`<p class="empty">No data centres yet. Add one under Data centres, import the Excel template, or show the demo data.</p><div class="acts" style="justify-content:flex-start"><button id="imp" type="button">Import Excel template</button></div>`:`
+<div class="panel"><div class="bar-tools" style="margin:0"><div style="margin-right:auto"><h3>${esc(ag)}, ${year} data ${stTag(st.st)}</h3><p class="note" style="margin:6px 0 0">${st.at?`Last change ${day(st.at)} by ${esc(who(st.by))}.`:""} ${esc(st.note)}</p></div>
+<button id="imp" type="button">Import Excel template</button><button id="addy" type="button"${S.ro?" disabled":""}>Add yearly data</button><button id="sub" class="pri" type="button"${canSubmit?"":" disabled"}>Submit ${year}</button></div>
+${blk.length?`<p class="blk" style="margin:10px 0 0">Add a barrier reason for ${blk.map(i=>esc(i.dc)).join(", ")} before you submit.</p>`:""}</div>
+<div class="grid2"><div><h3>Open issues (${list.length})</h3>${list.length?`<ul class="gaps">${list.map(i=>`<li${i.block?' class="blk"':""}>${esc(i.dc)}: ${esc(i.t)}</li>`).join("")}</ul>`:`<p>None. Ready to submit.</p>`}</div>
+<div><h3>How this works</h3><p class="note">Enter or import your DCs and their yearly energy in MWh, including 2020. Clear the issues in red, then submit. MDDI-SPR reviews and either marks the year reviewed or returns it with a note. Editing after review reopens it.</p></div></div>
+<h3 style="margin-top:24px">Data centres</h3>
+<table class="stack"><thead><tr><th>ID</th><th>Name</th><th class="n">MWh ${year}</th><th class="n">PUE</th><th>Flag</th><th>Platinum</th><th>Barriers</th></tr></thead><tbody>${rows}</tbody></table><p class="note">Click a DC to edit it, including its barriers.</p>`}
+</div></section>`;
+  bindYear();
+  $("#imp").onclick=()=>$("#xl").click();
+  if(!ag)return;
+  $("#agsel").onchange=e=>{myAg=e.target.value;try{localStorage.setItem("dc.myAgency",myAg)}catch(er){}render()};
+  $("#addy").onclick=()=>openForm("annual",null);
+  $("#sub").onclick=async()=>{const k=`${ag}_${year}`;if(await save(`submissions/${safeId(k)}`,{agency:ag,year,status:"Submitted",at:Date.now(),by:me})){logEv("submitted",k);toast(`${year} submitted`)}};
+}
+
+function submissionsView(){
+  const ys=pickYear(),ags=agencies();
+  const rows=ags.map(ag=>({ag,st:agStatus(ag,year),is:issues(ag,year)}));
+  const order=["Submitted","Returned","In progress","Not started","Reviewed"];
+  rows.sort((a,b)=>order.indexOf(a.st.st)-order.indexOf(b.st.st)||a.ag.localeCompare(b.ag));
+  const cnt=order.map(s=>[s,rows.filter(r=>r.st.st===s).length]);
+  $("#main").innerHTML=`<section><div class="wrap">
+<div class="bar-tools"><h2>Submissions</h2>${yearSel(ys)}</div>
+${ags.length?`<div class="cnt">${cnt.map(([s,n])=>`<div><strong>${n}</strong><small>${esc(s)}</small></div>`).join("")}</div>
+<table class="stack"><thead><tr><th>Agency</th><th>Status</th><th class="n">Open issues</th><th>Last change</th><th>Note</th></tr></thead><tbody>${rows.map(r=>`<tr data-k="sub:${esc(r.ag)}" tabindex="0"><td>${esc(r.ag)}</td><td>${stTag(r.st.st)}</td><td class="n">${r.is.length}</td><td>${day(r.st.at)}${r.st.at?" · "+esc(who(r.st.by)):""}</td><td>${esc(r.st.note)}</td></tr>`).join("")}</tbody></table>
+<p class="note">Click an agency to see its issues, copy them for a follow-up email, return the submission or mark it reviewed.${reviewer?"":" Only editors can return or review."}</p>`:`<p class="empty">No agencies yet.</p>`}
+</div></section>`;
+  bindYear();
+}
+function openReview(ag){
+  const st=agStatus(ag,year),list=issues(ag,year),txt=issueText(ag,year,list),k=`${ag}_${year}`;
+  $("#frm").innerHTML=`<h2>${esc(ag)}, ${year} ${stTag(st.st)}</h2>
+<h3 style="margin-top:16px">Open issues (${list.length})</h3>${list.length?`<ul class="gaps">${list.map(i=>`<li${i.block?' class="blk"':""}>${esc(i.dc)}: ${esc(i.t)}</li>`).join("")}</ul>`:"<p>None.</p>"}
+<div class="fields"><label class="wide">Note to agency<textarea id="rnote" rows="3">${esc(st.st==="Returned"?st.note:"")}</textarea><small>Required when you return a submission</small></label></div>
+<p class="err" id="ferr"></p>
+<div class="acts"><button type="button" id="rcopy" style="margin-right:auto">Copy issue list</button><button type="button" id="fcan">Close</button><button type="button" id="rret" class="del"${reviewer?"":" disabled"}>Return</button><button type="button" id="rok" class="pri"${reviewer?"":" disabled"}>Mark reviewed</button></div>`;
+  $("#dlg").showModal();
+  $("#fcan").onclick=()=>$("#dlg").close();
+  $("#rcopy").onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast("Issue list copied")}catch(e){$("#ferr").textContent="Copy not available here"}};
+  const decide=async status=>{const note=$("#rnote").value.trim().slice(0,2000);if(status==="Returned"&&!note){$("#ferr").textContent="Add a note before returning";return}
+    if(await save(`reviews/${safeId(k)}`,{agency:ag,year,status,note,at:Date.now(),by:me})){logEv(status.toLowerCase(),k);$("#dlg").close();toast(status==="Reviewed"?"Marked reviewed":"Returned to agency")}};
+  $("#rret").onclick=()=>decide("Returned");
+  $("#rok").onclick=()=>decide("Reviewed");
+}
+
+function table(kind){
+  const T={
+    dcs:{title:"Data centres",fields:DCF,cols:[["ID",d=>d.id],["Name",d=>d.name],["Agency",d=>d.agency],["Status",d=>d.status],["Platinum",d=>d.gm||"–"],["Barriers",d=>d.barriers?.length||"–",1],["IT capacity kW",d=>f0(num(d.cap)),1],["Latest PUE",d=>{const r=latest(d.id);return r?f2(r.r.pue)+" ("+r.a.year+")":"–"},1],["Flag",d=>{const r=latest(d.id);return r?{tag:r.r}:""}]],rows:[...S.dcs.values()]},
+    annual:{title:"Yearly data",fields:ANF,cols:[["DC",a=>a.dc],["Year",a=>a.year],["Type",a=>a.year===2020&&a.basis?a.basis:a.kind],["Facility MWh",a=>f0(num(a.fac)),1],["IT MWh",a=>f0(num(a.it)),1],["PUE",a=>f2(calc(a).pue),1],["WUE L/kWh",a=>f2(calc(a).wue),1],["tCO2e",a=>f0(calc(a).t),1],["Excess tCO2e",a=>f0(calc(a).exT),1],["Flag",a=>({tag:calc(a)})]],rows:[...S.annual.values()]},
+    planned:{title:"Planned DCs",fields:PLF,cols:[["ID",p=>p.id],["Name",p=>p.name],["Agency",p=>p.agency],["TOP",p=>p.top],["CIL MW",p=>p.cil,1],["Target PUE",p=>f2(num(p.pue)),1],["Utilisation",p=>num(p.util)!=null?p.util+"%":"–",1],["By 2030",p=>{const v=plannedCalc(p).in2030;return v==null?"–":v?"Yes":"No"}],["MWh a year",p=>f0(plannedCalc(p).mwh),1],["tCO2e at 2030 factor",p=>{const r=plannedCalc(p),g=gef(2030);return f0(r.mwh!=null&&g?r.mwh*g:null)},1]],rows:[...S.planned.values()]}
+  }[kind];
+  const q=(tq[kind]||"").toLowerCase();
+  const rows=T.rows.filter(r=>!q||Object.values(r).some(v=>String(v).toLowerCase().includes(q))).sort((a,b)=>String(a.id||a.dc).localeCompare(String(b.id||b.dc))||(b.year||0)-(a.year||0));
+  const cell=v=>v&&v.tag?`<span class="tag ${v.tag.sev}">${esc(v.tag.flag)}</span>`:esc(v);
+  $("#main").innerHTML=`<section><div class="wrap">
+<div class="bar-tools"><h2>${T.title}</h2><input id="q" type="search" placeholder="Search" aria-label="Search ${T.title}" value="${esc(tq[kind]||"")}" style="max-width:240px"><button id="csv" type="button">Download CSV</button><button id="add" class="pri" type="button"${S.ro?" disabled":""}>Add</button></div>
+${rows.length?`<div class="${T.cols.length>7?"scroll":""}"><table class="${T.cols.length>7?"":"stack"}"><thead><tr>${T.cols.map(c=>`<th${c[2]?' class="n"':""}>${c[0]}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr data-k="${kind}:${esc(keyOf(kind,r))}" tabindex="0">${T.cols.map(c=>`<td${c[2]?' class="n"':""}>${cell(c[1](r))}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="note">${rows.length} row${rows.length===1?"":"s"}. Click a row to edit.</p>`:`<p class="empty">${q?"No matches.":kind==="annual"&&!S.dcs.size?"Add a data centre first, then its yearly data.":"Nothing here yet. Use Add."}</p>`}
+</div></section>`;
+  $("#q").oninput=e=>{tq[kind]=e.target.value;const pos=e.target.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
+  $("#add").onclick=()=>openForm(kind,null);
+  $("#csv").onclick=()=>csv(kind,T,rows);
+}
+function latest(id){const a=[...S.annual.values()].filter(x=>x.dc===id&&num(x.fac)!=null&&x.kind==="Actual").sort((x,y)=>y.year-x.year)[0];return a?{a,r:calc(a)}:null}
+
+function factors(){
+  const c=cfg(),yrs=[];for(let y=2020;y<=2035;y++)yrs.push(y);
+  $("#main").innerHTML=`<section><div class="wrap"><form id="sf" novalidate>
+<h2>Factors and thresholds</h2><p class="note">These drive every calculation and flag. Changes apply for everyone. Only editors can save them.</p>
+<div class="fields">
+<label>Target PUE<input name="target" inputmode="decimal" value="${c.target}"><small>GreenGov: Green Mark Platinum, 1.39 at 25% IT load. May tighten to 1.30.</small></label>
+<label>Cut from 2020 (%)<input name="cut" inputmode="decimal" value="${c.cut}"><small>Fleet electricity target for 2025</small></label>
+<label>High-PUE margin above target<input name="margin" inputmode="decimal" value="${c.margin}"><small>Template assumption; adjust</small></label>
+<label>Recommended minimum set point (°C)<input name="sp" inputmode="decimal" value="${c.sp}"><small>ASHRAE A1 recommended inlet range 18–27 °C</small></label>
+<label>Low utilisation threshold (%)<input name="low" inputmode="decimal" value="${c.low}"><small>Average IT load ÷ design capacity; assumption</small></label>
+<fieldset class="chk wide"><legend>DC types in Green Mark scope (none ticked = all types)</legend>${L.type.map(t=>`<label><input type="checkbox" name="gms" value="${esc(t)}"${c.gmScope.includes(t)?" checked":""}>${esc(t)}</label>`).join("")}</fieldset>
+</div>
+<h3>Grid emission factor (tCO2e/MWh)</h3><p class="note">${S.demo?"Demo values, apart from 2023 and 2030. ":""}2023 (0.4413) and 2030 BAU (0.451) are from PA2025 as used in the original SPR workbook. Fill other years, including 2020, from the published factor before reporting them.</p>
+<div class="fields">${yrs.map(y=>`<label>${y}<input name="g${y}" inputmode="decimal" value="${c.gef[y]??""}"></label>`).join("")}</div>
+<p class="err" id="serr"></p><div class="acts"><button class="pri"${S.ro?" disabled":""}>Save factors</button></div></form></div></section>`;
+  $("#sf").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),o={gef:{}},er=[];
+    for(const k of ["target","margin","sp","low","cut"]){const v=parseFloat(fd.get(k));if(!isFinite(v)||v<0)er.push(k);o[k]=v}
+    if(o.target<1||o.target>3)er.push("target PUE 1–3");if(o.cut>100)er.push("cut 0–100%");
+    o.gmScope=fd.getAll("gms").filter(t=>L.type.includes(t));
+    yrs.forEach(y=>{const s=String(fd.get("g"+y)).trim();if(s){const v=parseFloat(s);if(!(v>0&&v<2))er.push(y+" factor");else o.gef[y]=v}});
+    if(er.length){$("#serr").textContent="Check: "+er.join(", ");return}
+    await save("config/settings",o)&&toast("Factors saved")};
+}
+
+/* ---------- validation (form and import) ---------- */
+function validate(kind,o,dcLookup=id=>S.dcs.get(id)){
+  const er=[];
+  if((kind==="dcs"||kind==="planned")&&!o.id)er.push("DC ID required");
+  if(kind==="dcs"&&o.barriers?.includes("Other")&&!o.barrierNote)er.push("Barrier note required when you pick Other");
+  if(kind==="annual"){const d=dcLookup(o.dc);
+    if(!o.dc)er.push("Pick a DC");else if(!d)er.push(`Unknown DC ID ${o.dc}`);
+    if(!(o.year>=2015&&o.year<=2040))er.push("Year 2015–2040");
+    if(num(o.fac)!=null&&num(o.it)!=null&&o.it>o.fac)er.push("IT energy cannot exceed facility energy");
+    if(num(o.fac)!=null&&num(d?.cap)>0&&o.fac>d.cap*8.76*3)er.push("Facility energy is more than the DC could use at full capacity: check it is MWh, not kWh");
+    if(o.year===2020&&o.kind==="Actual"&&!o.basis)er.push("Pick the 2020 baseline basis");
+    if(String(o.basis||"").startsWith("Estimated")&&!o.note)er.push("Method note required for an estimated baseline");
+    if(num(o.sp)!=null&&(o.sp<15||o.sp>35))er.push("Set point 15–35 °C");
+    if(num(o.pue25)!=null&&(o.pue25<1||o.pue25>4))er.push("PUE at 25% load 1–4")}
+  if(kind==="planned"){if(num(o.pue)!=null&&(o.pue<1||o.pue>3))er.push("Target PUE 1–3");if(num(o.util)!=null&&o.util>100)er.push("Utilisation 0–100%")}
+  return er;
+}
+
+/* ---------- form ---------- */
+function openForm(kind,key){
+  const F={dcs:DCF,annual:ANF,planned:PLF}[kind],store=S[kind],cur=key?store.get(key):null;
+  const inp=([k,lab,t,opt,help])=>{const v=cur?.[k]??"",o=Array.isArray(opt)?opt:null,h=help||(!o&&typeof opt==="string"?opt:"");
+    if(t==="multi")return`<fieldset class="chk wide"><legend>${esc(lab)}${h?` <small>${esc(h)}</small>`:""}</legend>${o.map(x=>`<label><input type="checkbox" name="${k}" value="${esc(x)}"${(cur?.[k]||[]).includes(x)?" checked":""}>${esc(x)}</label>`).join("")}</fieldset>`;
+    let el;
+    if(t==="sel")el=`<select name="${k}"><option value=""></option>${o.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`;
+    else if(t==="dc")el=`<select name="${k}"${cur?" disabled":""}><option value=""></option>${[...S.dcs.values()].sort((a,b)=>a.id.localeCompare(b.id)).map(d=>`<option value="${esc(d.id)}"${d.id===v?" selected":""}>${esc(d.id)} ${esc(d.name||"")}</option>`).join("")}</select>`;
+    else if(t==="area")el=`<textarea name="${k}" rows="3">${esc(v)}</textarea>`;
+    else el=`<input name="${k}" value="${esc(v)}"${t==="int"||t==="num"?' inputmode="decimal"':""}${(t==="key"||(kind==="annual"&&k==="year"))&&cur?" readonly":""}>`;
+    return`<label class="${t==="area"?"wide":""}">${esc(lab)}${el}${h?`<small>${esc(h)}</small>`:""}</label>`};
+  $("#frm").innerHTML=`<h2>${cur?"Edit":"Add"} ${kind==="dcs"?"data centre":kind==="annual"?"yearly data":"planned DC"}</h2>
+${cur?.updatedAt?`<p class="note">Last changed ${day(cur.updatedAt)} by ${esc(who(cur.updatedBy))}</p>`:""}
+<div class="fields">${F.map(inp).join("")}</div><p class="err" id="ferr" role="alert"></p>
+<div class="acts">${cur&&!S.ro?`<button type="button" class="del" id="fdel">Delete</button>`:""}<button type="button" id="fcan">Cancel</button><button class="pri"${S.ro?" disabled":""}>Save</button></div>`;
+  $("#dlg").showModal();
+  $("#fcan").onclick=()=>$("#dlg").close();
+  const del=$("#fdel");if(del)del.onclick=async()=>{if(del.dataset.c){$("#dlg").close();const path=`${kind}/${safeId(key)}`;lastDel={path,data:{...cur}};if(await remove(path)){logEv("deleted",path);toast("Deleted",true)}}else{del.dataset.c=1;del.textContent="Confirm delete"}};
+  $("#frm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),o={};
+    if(cur)Object.assign(o,cur);const er=[];
+    for(const [k,lab,t,opt] of F){if(cur&&(t==="key"||t==="dc"||(kind==="annual"&&k==="year")))continue;
+      if(t==="multi"){const a=fd.getAll(k).filter(x=>opt.includes(x));if(a.length)o[k]=a;else delete o[k];continue}
+      let s=String(fd.get(k)??"").trim();
+      if(t==="int"||t==="num"){if(!s){delete o[k];continue}const v=Number(s.replace(/,/g,""));if(!isFinite(v)||v<0||(t==="int"&&!Number.isInteger(v))){er.push(lab);continue}o[k]=v}
+      else if(s)o[k]=s.slice(0,2000);else delete o[k]}
+    er.push(...validate(kind,o));
+    const k=keyOf(kind,o);
+    if(!cur&&!er.length&&store.has(k))er.push(kind==="annual"?"This DC already has a row for that year":"That ID already exists");
+    if(er.length){$("#ferr").textContent="Check: "+er.join("; ");return}
+    if(await save(`${kind}/${safeId(k)}`,o)){$("#dlg").close();toast("Saved")}};
+}
+
+/* ---------- FR-6: Excel import ---------- */
+const HMAP={
+  DC_Register:["dcs",{"dc id":"id","agency":"agency","dc name":"name","dc type":"type","ownership":"own","status":"status","year commissioned":"comm","planned exit year":"exit","consolidating into (dc id)":"into","green mark platinum?":"gm","year gm awarded":"gmYear","cooling type":"cool","agency controls cooling plant?":"plant","metering level":"meter","workload":"work","max design it capacity (kw)":"cap","data hall area (sqm)":"area","data owner mailbox":"mail","remarks":"rem"}],
+  Annual_Data:["annual",{"dc id":"dc","year":"year","actual / projected":"kind","2020 baseline basis":"basis","projection method":"method","method note":"note","total facility energy (mwh)":"fac","it equipment energy (mwh)":"it","water use (m³)":"water","avg it load (kw)":"itkw","normal-density racks (no.)":"nr","avg normal rack load (kw)":"nkw","high-density racks (no.)":"hr","avg high-density rack load (kw)":"hkw","cooling set point (°c)":"sp","measured pue at 25% it load":"pue25"}],
+  Planned_DCs:["planned",{"dc id":"id","agency":"agency","dc name / project":"name","expected top year":"top","critical it load (mw)":"cil","target pue":"pue","expected it utilisation":"util","approval status":"appr","remarks":"rem"}]};
+function loadXLSX(){
+  if(window.XLSX)return Promise.resolve();
+  return new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=()=>no(new Error("Couldn't load the spreadsheet reader"));document.head.appendChild(s)});
+}
+async function importFile(file){
+  toast("Reading "+file.name+"…");
+  try{await loadXLSX()}catch(e){toast(e.message);return}
+  let wb;try{wb=XLSX.read(await file.arrayBuffer())}catch(e){toast("That file isn't a readable .xlsx");return}
+  const miss=Object.keys(HMAP).filter(n=>!wb.Sheets[n]);
+  if(miss.length){showImport({error:`This isn't the tracker template. Missing sheet${miss.length>1?"s":""}: ${miss.join(", ")}.`});return}
+  const F={dcs:DCF,annual:ANF,planned:PLF},res={add:[],over:[],bad:[],ex:0};
+  const parsed={dcs:[],annual:[],planned:[]};
+  for(const[sheet,[kind,map]]of Object.entries(HMAP)){
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sheet],{header:1,raw:true,defval:null});
+    const hdr=(rows[0]||[]).map(h=>String(h??"").trim().toLowerCase());
+    const types=Object.fromEntries(F[kind].map(f=>[f[0],f[2]]));
+    rows.slice(1).forEach((r,i)=>{const o={};
+      hdr.forEach((h,j)=>{const k=map[h],v=r[j];if(!k||v==null||v==="")return;const t=types[k];
+        if(t==="int"||t==="num"){const n=typeof v==="number"?v:Number(String(v).replace(/,/g,""));o[k]=isFinite(n)?n:NaN}else o[k]=String(v).trim().slice(0,2000)});
+      const id=kind==="annual"?o.dc:o.id;if(!id)return;
+      if(kind==="planned"&&num(o.util)!=null&&o.util<=1)o.util=Math.round(o.util*1000)/10;
+      parsed[kind].push({kind,o,row:i+2,sheet})})}
+  const newDcs=new Map(parsed.dcs.map(x=>[x.o.id,x.o]));
+  for(const kind of["dcs","annual","planned"])for(const x of parsed[kind]){
+    const nan=Object.entries(x.o).filter(([,v])=>typeof v==="number"&&!isFinite(v)).map(([k])=>k);
+    const er=[...nan.map(k=>`${k} is not a number`),...validate(kind,x.o,id=>newDcs.get(id)||S.dcs.get(id))];
+    if(String(kind==="annual"?x.o.dc:x.o.id).startsWith("EX-"))res.ex++;
+    if(er.length)res.bad.push({...x,er});else(S[kind].has(keyOf(kind,x.o))?res.over:res.add).push(x)}
+  showImport(res);
+}
+function showImport(res){
+  const lab=x=>`${x.sheet} row ${x.row}: ${esc(x.kind==="annual"?`${x.o.dc} ${x.o.year}`:x.o.id)}`;
+  $("#frm").innerHTML=`<h2>Import Excel template</h2>${res.error?`<p class="err">${esc(res.error)}</p><div class="acts"><button type="button" id="fcan">Close</button></div>`:`
+<div class="cnt" style="margin-top:16px"><div><strong>${res.add.length}</strong><small>new rows</small></div><div><strong>${res.over.length}</strong><small>would overwrite</small></div><div><strong>${res.bad.length}</strong><small>with errors, skipped</small></div></div>
+${res.ex?`<p class="note">${res.ex} row${res.ex>1?"s are":" is"} the template's EX- examples. Delete them from the file unless you mean to import them.</p>`:""}
+${res.bad.length?`<h3>Rows with errors</h3><ul class="gaps">${res.bad.slice(0,40).map(x=>`<li>${lab(x)}: ${esc(x.er.join("; "))}</li>`).join("")}${res.bad.length>40?`<li>…and ${res.bad.length-40} more</li>`:""}</ul>`:""}
+${res.over.length?`<h3 style="margin-top:12px">Rows that would overwrite existing data</h3><ul class="gaps">${res.over.slice(0,40).map(x=>`<li>${lab(x)}</li>`).join("")}</ul><div class="fields"><fieldset class="chk wide"><label><input type="checkbox" id="iover"> Overwrite ${res.over.length===1?"this row":`these ${res.over.length} rows`}</label></fieldset></div>`:""}
+<p class="err" id="ferr"></p><div class="acts"><button type="button" id="fcan">Cancel</button><button type="button" id="igo" class="pri"${res.add.length||res.over.length?"":" disabled"}>Import</button></div>`}`;
+  if(!$("#dlg").open)$("#dlg").showModal();
+  $("#fcan").onclick=()=>$("#dlg").close();
+  const go=$("#igo");if(go)go.onclick=async()=>{const list=[...res.add,...($("#iover")?.checked?res.over:[])];go.disabled=true;let n=0;
+    for(const kind of["dcs","annual","planned"])for(const x of list.filter(x=>x.kind===kind)){const prev=S[kind].get(keyOf(kind,x.o))||{};if(await save(`${kind}/${safeId(keyOf(kind,x.o))}`,{...prev,...x.o}))n++}
+    logEv("imported",`${n} rows`);$("#dlg").close();toast(`Imported ${n} row${n===1?"":"s"}`)};
+}
+$("#xl").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)importFile(f)};
+
+/* ---------- data ---------- */
+const DATA=new Set(["dcs","annual","planned"]);
+async function save(path,o){
+  const col=path.split("/")[0];
+  if(DATA.has(col))o={...o,updatedAt:Date.now(),updatedBy:me};
+  if(!db||S.demo){mem(path,o);return true}
+  try{await db.doc(path).set(o);return true}
+  catch(e){const c=e?.code,fe=$("#ferr")||$("#serr");
+    if((col==="config"||col==="reviews")&&(c==="permission_denied"||c==="invalid_argument")){if(fe)fe.textContent="Only editors can do this.";else status("Only editors can do this");return false}
+    if(c==="invalid_argument"||c==="permission_denied"){S.ro=true;status("Read-only: you can view but not edit")}else if(c==="quota_exceeded")status("Storage full: delete old rows");else status("Not saved: "+(e?.message||"try again"));
+    if(fe)fe.textContent="Not saved. "+(e?.message||"");return false}
+}
+async function remove(path){if(!db||S.demo){mem(path,null);return true}try{await db.doc(path).delete();return true}catch(e){status("Not deleted: "+(e?.message||"try again"));return false}}
+// shortcut: log entries are written by Contributors, who could also delete them (NFR-4 design check still open)
+function logEv(action,path){if(!db||S.demo)return;db.doc(`log/${Date.now()}-${Math.random().toString(36).slice(2,8)}`).set({at:Date.now(),by:me,action,path}).catch(()=>{})}
+function mem(path,o){const[col,id]=path.split("/");if(col==="config"){S.cfg=o;render();return}
+  const m=S[col];if(o){m.set(keyOf(col,o),o)}else{const k=[...m.keys()].find(kk=>safeId(kk)===id);m.delete(k)}render()}
+function toast(msg,undo){const t=$("#toast");$("#tmsg").textContent=msg;$("#undo").style.display=undo?"":"none";t.style.display="flex";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",undo?8000:2500)}
+$("#undo").onclick=async()=>{if(lastDel&&await save(lastDel.path,lastDel.data))toast("Restored");lastDel=null};
+function status(t){$("#st").textContent=t}
+async function out(filename,rows){
+  const q=v=>{const s=String(v??"");return/[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
+  const data=rows.map(r=>r.map(q).join(",")).join("\n");
+  try{if(dl){await dl.save({filename,data});return}}catch(e){}
+  try{await navigator.clipboard.writeText(data);toast("CSV copied to clipboard")}catch(e){toast("Download not available here")}
+}
+function csv(kind,T,rows){
+  const F=T.fields.filter(f=>f[2]!=="multi"),extra=kind==="annual"?["PUE","WUE","Grid factor","tCO2e","IT utilisation","Excess MWh","Excess tCO2e","Flag"]:kind==="planned"?["By 2030","MWh a year"]:["Barriers"];
+  const lines=[[...F.map(f=>f[1]),...extra,"Last changed","By"]];
+  rows.forEach(r=>{let ex=[];if(kind==="annual"){const c=calc(r);ex=[c.pue?.toFixed(3),c.wue?.toFixed(3),c.g,c.t?.toFixed(1),c.util?.toFixed(3),c.ex?.toFixed(1),c.exT?.toFixed(1),c.flag]}else if(kind==="planned"){const c=plannedCalc(r);ex=[c.in2030==null?"":c.in2030?"Yes":"No",c.mwh?.toFixed(0)]}else ex=[(r.barriers||[]).join("; ")];
+    lines.push([...F.map(f=>r[f[0]]),...ex,r.updatedAt?new Date(r.updatedAt).toLocaleString("en-SG"):"",r.updatedBy?who(r.updatedBy):""])});
+  out(`dc-${kind}.csv`,lines);
+}
+async function names(){
+  if(!usr||S.demo)return;
+  const ids=new Set();COLS.forEach(c=>S[c].forEach(o=>{if(o.updatedBy)ids.add(o.updatedBy);if(o.by)ids.add(o.by)}));
+  const need=[...ids].filter(i=>!asked.has(i)&&i!==me);if(!need.length)return;need.forEach(i=>asked.add(i));
+  try{const ps=await usr.profiles(need);need.forEach(i=>{if(ps?.[i]?.name)NAMES[i]=ps[i].name});render()}catch(e){}
+}
+
+/* ---------- demo data (made up) ---------- */
+function demoData(){
+  const now=Date.now(),D=864e5,dcs=[],annual=[];
+  // id, agency, name, type, own, status, comm, gm, gmYear, cool, plant, meter, cap kW, {year:[fac,it]} or [f2020,i2020,f2025,i2025], basis, note, barriers, exit, into
+  const spec=[
+    ["DC001","Agency A","A main DC","Standalone DC","State-owned","Existing",2012,"Yes",2022,"Chilled-water CRAH/CRAC","Yes","Dedicated IT and facility meters",1200,[9000,5000,6400,4700],"Metered"],
+    ["DC002","Agency A","A HQ server room","DC in office building","Commercially owned (leased)","Existing",2014,"No",null,"Air-cooled CRAC (DX)","No","Building meter only (estimated)",300,[2600,1300,2300,1250],"Estimated from bills","Building bills pro-rated by floor area",[BAR[0],BAR[1]]],
+    ["DC003","Agency B","B data hall 1","Standalone DC","State-owned","Existing",2010,"No",null,"Chilled-water CRAH/CRAC","Yes","Dedicated IT and facility meters",1000,[7200,4000,6100,4100],"Metered","",[BAR[5]]],
+    ["DC004","Agency B","B branch room","LAN/server room","State-owned","Decommissioned",2008,"No",null,"Air-cooled CRAC (DX)","Yes","Facility meter only",100,{2020:[900,400],2021:[880,400],2022:[860,390]},"Metered","",null,2023,"DC011"],
+    ["DC005","Agency C","C primary DC","Standalone DC","State-owned","Existing",2015,"Yes",2021,"In-row chilled water","Yes","Dedicated IT and facility meters",800,[5400,3300,4600,3350],"Metered"],
+    ["DC006","Agency C","C annex room","DC in office building","State-owned","Existing",2016,"No",null,"Air-cooled CRAC (DX)","No","Building meter only (estimated)",200,[1500,700,1350,720],"Estimated other","Pro-rated from building meter by rack count"],
+    ["DC007","Agency D","D secure DC","Standalone DC","State-owned","Existing",2011,"No",null,"Chilled-water CRAH/CRAC","Yes","Dedicated IT and facility meters",1000,[6800,3900,6200,4300],"Metered","",[BAR[6]]],
+    ["DC008","Agency D","D old room","LAN/server room","State-owned","Decommissioned",2005,"No",null,"Air-cooled CRAC (DX)","Yes","Facility meter only",80,{2020:[700,300],2021:[690,300]},"Metered","",null,2022,"DC007"],
+    ["DC009","Agency E","E main DC","Standalone DC","Commercially owned (leased)","Existing",2013,"Yes",2023,"Rear-door heat exchanger","Yes","Dedicated IT and facility meters",900,[4800,2900,4100,3000],"Metered"],
+    ["DC010","Agency E","E office room","DC in office building","Commercially owned (leased)","To be decommissioned",2012,"No",null,"Air-cooled CRAC (DX)","No","Building meter only (estimated)",150,[1100,500,950,480],"Estimated from bills","Bills split by floor area",[BAR[4]],2027,"DC009"],
+    ["DC011","Agency B","B new DC","Standalone DC","State-owned","Newly commissioned",2023,"Yes",2023,"Direct liquid / immersion","Yes","Dedicated IT and facility meters",600,{2023:[1800,1400],2024:[3200,2450],2025:[3900,3000]}],
+    ["DC012","Agency A","A new hall","Standalone DC","State-owned","Newly commissioned",2024,"Yes",2024,"In-row chilled water","Yes","Dedicated IT and facility meters",400,{2024:[600,450],2025:[1500,1150]}]];
+  const uid=ag=>"demo-"+ag.slice(-1).toLowerCase();
+  for(const[id,agency,name,type,own,status,comm,gm,gmYear,cool,plant,meter,cap,ser,basis,note,barriers,exit,into]of spec){
+    const by=uid(agency),d={id,agency,name,type,own,status,comm,gm,cool,plant,meter,cap,work:"CPU",updatedAt:now-20*D,updatedBy:by};
+    if(gmYear)d.gmYear=gmYear;if(barriers)d.barriers=barriers;if(exit)d.exit=exit;if(into)d.into=into;dcs.push(d);
+    const yrs=Array.isArray(ser)?Object.fromEntries([2020,2021,2022,2023,2024,2025].map(y=>{const k=(y-2020)/5,w=y===2020||y===2025?0:(y%2?12:-8);return[y,[Math.round(ser[0]+(ser[2]-ser[0])*k+w),Math.round(ser[1]+(ser[3]-ser[1])*k)]]})):ser;
+    for(const[y,[fac,it]]of Object.entries(yrs)){const a={dc:id,year:+y,kind:"Actual",fac,it,itkw:Math.round(it*1000/8760),sp:plant==="No"?21:24,updatedAt:now-20*D,updatedBy:by};
+      if(+y===2020){a.basis=basis;if(note)a.note=note}annual.push(a)}
+    if(status!=="Decommissioned"){const l=yrs[2025];annual.push({dc:id,year:2026,kind:"Projected",method:"Prior year actual",note:"2025 actual less 2% planned savings",fac:Math.round(l[0]*.98),it:l[1],updatedAt:now-20*D,updatedBy:by})}
+  }
+  annual.find(a=>a.dc==="DC010"&&a.year===2025).updatedAt=now-1*D;
+  const planned=[{id:"P01",agency:"Agency B",name:"B campus expansion",top:2028,cil:5,pue:1.28,util:60,appr:"Approved"},{id:"P02",agency:"Agency D",name:"D new secure DC",top:2029,cil:8,pue:1.32,util:50,appr:"In planning"}];
+  const sub=(ag,days)=>({agency:ag,year:2025,status:"Submitted",at:now-days*D,by:uid(ag)});
+  const rev=(ag,status,days,note="")=>({agency:ag,year:2025,status,note,at:now-days*D,by:"demo-r"});
+  return{dcs,annual,planned,
+    submissions:[sub("Agency A",10),sub("Agency B",3),sub("Agency D",8),sub("Agency E",9)],
+    reviews:[rev("Agency A","Reviewed",5),rev("Agency D","Returned",4,"DC007 IT energy rose 10% from 2024. Confirm the figure or correct it."),rev("Agency E","Reviewed",6)],
+    cfg:{target:1.39,margin:0.3,sp:24,low:30,cut:20,gmScope:[],gef:{2020:0.408,2021:0.406,2022:0.417,2023:0.4413,2024:0.42,2025:0.42,2026:0.43,2027:0.435,2028:0.44,2029:0.445,2030:0.451}},
+    names:{"demo-a":"Agency A owner","demo-b":"Agency B owner","demo-c":"Agency C owner","demo-d":"Agency D owner","demo-e":"Agency E owner","demo-r":"MDDI-SPR reviewer"}};
+}
+let liveMe=null;
+function setDemo(on){
+  S.demo=on;$("#demobar").hidden=!on;$("#demo").textContent=on?"Exit demo":"Show demo data";
+  if(on){const d=demoData();COLS.forEach(c=>S[c]=new Map(d[c].map(o=>[keyOf(c,o),o])));S.cfg=d.cfg;NAMES={...NAMES,...d.names};liveMe=me;me="demo-r";status("Demo")}
+  else{COLS.forEach(c=>S[c]=LIVE[c]);S.cfg=LIVE.cfg;if(liveMe)me=liveMe;status(db?(S.ro?"Read-only":"Live"):"Preview: changes are not saved")}
+  userYear=false;render();
+}
+$("#demo").onclick=()=>setDemo(!S.demo);
+
+/* ---------- routing ---------- */
+const VIEWS={insights,agency:agencyView,submissions:submissionsView,dcs:()=>table("dcs"),annual:()=>table("annual"),planned:()=>table("planned"),factors};
+function render(){
+  if($("#dlg").open)return; // don't rebuild under an open form
+  const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):"insights";
+  document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+v));
+  VIEWS[v]();
+}
+$("#dlg").addEventListener("close",()=>render());
+addEventListener("hashchange",render);
+$("#main").addEventListener("click",e=>{const tr=e.target.closest("tr[data-k]");if(!tr)return;const[k,...rest]=tr.dataset.k.split(":"),id=rest.join(":");k==="sub"?openReview(id):openForm(k,id)});
+$("#main").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("tr[data-k]"))e.target.click()});
+
+async function connect(){
+  if(!window.claude?.use){reviewer=true;window.__t={mem,split,S};setDemo(true);return}
+  db=await window.claude.use("db");
+  window.claude.use("downloads").then(d=>dl=d).catch(()=>{});
+  usr=await window.claude.use("user").catch(()=>null);
+  if(usr){try{me=await usr.id()||me}catch(e){}try{reviewer=!!(await usr.canEdit())}catch(e){}}
+  if(!db){status("Sign in to see and edit data");render();return}
+  const timer=setTimeout(()=>status("Can't reach the data yet"),10000);
+  const done=()=>{if(Object.values(S.ready).every(Boolean)){clearTimeout(timer);if(!S.demo)status(S.ro?"Read-only":"Live")}};
+  for(const col of COLS){
+    db.collection(col).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>{const o=d.data();if(!o)return;const k=keyOf(col,o);if(k)m.set(k,o)});LIVE[col]=m;if(!S.demo)S[col]=m;if(!snap.metadata.fromCache)S.ready[col]=1;done();render();names()},()=>{clearTimeout(timer);status("Data connection lost")});
+  }
+  db.doc("config/settings").onSnapshot(s=>{LIVE.cfg=s.exists?s.data():null;if(!S.demo)S.cfg=LIVE.cfg;render()},()=>{});
+}
+if(location.hash==="#settings")location.hash="#factors";
+render();connect();
+}
+</script>
+</body>
+</html>
