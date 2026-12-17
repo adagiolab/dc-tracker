@@ -116,6 +116,7 @@ ul.gaps li{margin:4px 0}
 .cnt strong{display:block;font-size:24px;font-weight:700;line-height:1.2}
 .cnt small{font-size:12px;color:var(--mute)}
 .blk{color:var(--red);font-weight:600}
+.bad{color:var(--red)!important}.good{color:var(--emi)!important}
 @media(max-width:600px){.wrap{padding:16px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -159,6 +160,9 @@ let myAg=null,db=null,dl=null,usr=null,me="anon",reviewer=false,year=null,userYe
 
 const cfg=()=>{const c=S.cfg||{};return{target:num(c.target)??DEF.target,margin:num(c.margin)??DEF.margin,sp:num(c.sp)??DEF.sp,low:num(c.low)??DEF.low,cut:num(c.cut)??DEF.cut,gef:c.gef&&typeof c.gef==="object"?c.gef:(S.cfg?{}:DEF.gef),gmScope:Array.isArray(c.gmScope)?c.gmScope:[]}};
 const gef=y=>{const v=num(cfg().gef[y]);return v>0?v:null};
+// red = needs attention, green = healthy, '' = neutral
+const hc=ok=>ok==null?"":ok?"good":"bad";
+const pc=v=>v==null?"":hc(v<=cfg().target);
 const who=id=>!id?"someone":id===me?"you":NAMES[id]||"someone";
 
 function calc(a){
@@ -270,13 +274,14 @@ function waterfall(p,y){
   const steps=[["2020",0,p.base,"tot"],["Existing DCs",p.base,p.base+p.ex,p.ex<=0?"dn":"up"],["Closures",p.base+p.ex,p.base+p.ex+p.cl,"dn"],["New DCs",p.base+p.ex+p.cl,p.cur,"up"],[String(y),0,p.cur,"tot"]];
   const mx=Math.max(1,...steps.flatMap(s=>[s[1],s[2]]),p.target)*1.08;
   const cols=steps.map(([lab,a,b,cl],i)=>{const lo=Math.min(a,b),hi=Math.max(a,b),v=i===0||i===4?b:b-a;
-    return`<div title="${esc(lab)}: ${f0(v)} MWh"><i class="${cl}" style="bottom:${lo/mx*100}%;height:${Math.max(.5,(hi-lo)/mx*100)}%"></i><span style="bottom:calc(${hi/mx*100}% + 3px)">${i===0||i===4?f0(v):sgn(v,f0)}</span></div>`}).join("");
+    return`<div title="${esc(lab)}: ${f0(v)} MWh"><i class="${cl}" style="bottom:${lo/mx*100}%;height:${Math.max(.5,(hi-lo)/mx*100)}%"></i><span class="${cl==="dn"?"good":cl==="up"?"bad":""}" style="bottom:calc(${hi/mx*100}% + 3px)">${i===0||i===4?f0(v):sgn(v,f0)}</span></div>`}).join("");
   return`<div class="wf" role="img" aria-label="Fleet MWh ${f0(p.base)} in 2020, existing DCs ${sgn(p.ex,f0)}, closures ${sgn(p.cl,f0)}, new DCs ${sgn(p.nw,f0)}, ${f0(p.cur)} in ${y}">${cols}<div class="tl" style="bottom:${p.target/mx*100}%"><b>${cfg().cut}% cut: ${f0(p.target)}</b></div></div><div class="wfl">${steps.map(s=>`<span>${esc(s[0])}</span>`).join("")}</div>`;
 }
 
 function insights(){
   const ys=pickYear(),c=cfg(),s=yearStats(year),pv=yearStats(year-1),p=progress(year);
   const ops=[...S.dcs.values()].filter(d=>operating(d,year)&&gmIn(d)),plat=ops.filter(d=>d.gm==="Yes");
+  const met=year===2020||p.incomplete||!p.base?"":hc(p.cur<=p.target),nOp=[...S.dcs.values()].filter(d=>operating(d,year)).length;
   const delta=(a,b,f)=>a!=null&&b!=null&&b!==0?`${a>=b?"+":"−"}${f(Math.abs(a-b))} vs ${year-1}`:"no prior year";
   let head,sub;
   if(!p.base&&!p.cur){head=`No energy data for ${year} yet`;sub="Add data centres and yearly data, or show the demo data."}
@@ -293,15 +298,15 @@ function insights(){
   const noG=tr.filter(t=>!t.g).map(t=>t.y);
   // where to act
   const act=s.rows.filter(x=>x.r.exT>0).sort((a,b)=>b.r.exT-a.r.exT),totEx=act.reduce((q,x)=>q+x.r.exT,0);
-  const actRows=act.slice(0,8).map(({a,r})=>{const d=S.dcs.get(a.dc)||{};return`<tr data-k="annual:${esc(a.dc)}_${a.year}" tabindex="0"><td>${esc(a.dc)}</td><td>${esc(d.name||"")}</td><td class="n">${f2(r.pue)}</td><td class="n">${f0(r.exT)}</td><td class="n">${pct(r.exT/totEx)}</td><td>${esc(ACTION[r.flag]||r.flag)}</td></tr>`}).join("");
+  const actRows=act.slice(0,8).map(({a,r})=>{const d=S.dcs.get(a.dc)||{};return`<tr data-k="annual:${esc(a.dc)}_${a.year}" tabindex="0"><td>${esc(a.dc)}</td><td>${esc(d.name||"")}</td><td class="n bad">${f2(r.pue)}</td><td class="n">${f0(r.exT)}</td><td class="n">${pct(r.exT/totEx)}</td><td>${esc(ACTION[r.flag]||r.flag)}</td></tr>`}).join("");
   // green mark by agency
   const byAg={};ops.forEach(d=>{(byAg[d.agency||"No agency"]??=[]).push(d)});
-  const gmRows=Object.entries(byAg).sort().map(([ag,l])=>{const no=l.filter(d=>d.gm!=="Yes");return`<tr><td>${esc(ag)}</td><td class="n">${l.length-no.length} / ${l.length}</td><td>${no.length?no.map(d=>`${esc(d.id)} ${esc(d.name||"")}`).join(", "):"All Platinum"}</td></tr>`}).join("");
+  const gmRows=Object.entries(byAg).sort().map(([ag,l])=>{const no=l.filter(d=>d.gm!=="Yes");return`<tr><td>${esc(ag)}</td><td class="n ${hc(!no.length)}">${l.length-no.length} / ${l.length}</td><td>${no.length?no.map(d=>`${esc(d.id)} ${esc(d.name||"")}`).join(", "):`<span class="good">All Platinum</span>`}</td></tr>`}).join("");
   // barriers
   const bRows=barrierRows(year);
   // pue bars
   const pr=s.rows.filter(x=>x.r.pue!=null).sort((a,b)=>b.r.pue-a.r.pue),pmax=Math.max(c.target+0.5,...pr.map(x=>x.r.pue));
-  const pb=pr.map(({a,r})=>`<div class="hb"><span>${esc(a.dc)}</span><div class="tr"><i class="${r.pue>c.target?"ov":""}" style="width:${r.pue/pmax*100}%"></i><b style="left:${c.target/pmax*100}%"></b></div><span class="n">${f2(r.pue)}</span></div>`).join("");
+  const pb=pr.map(({a,r})=>`<div class="hb"><span>${esc(a.dc)}</span><div class="tr"><i class="${r.pue>c.target?"ov":""}" style="width:${r.pue/pmax*100}%"></i><b style="left:${c.target/pmax*100}%"></b></div><span class="n ${pc(r.pue)}">${f2(r.pue)}</span></div>`).join("");
   // gaps
   const fc={};s.rows.forEach(({r})=>{if(r.sev==="gap"||r.flag==="OK, PUE estimated")fc[r.flag]=(fc[r.flag]||0)+1});
   const shared=[...S.dcs.values()].filter(d=>d.plant==="No"&&d.status!=="Decommissioned").length;
@@ -316,9 +321,9 @@ function insights(){
 ${yearSel(ys)}
 <h1 style="margin-top:14px">${esc(head)}</h1><p class="sub">${esc(sub)}</p>
 <div class="kpis">
-<div><small>Fleet electricity ${year}</small><strong>${f0(p.cur)}</strong><em>MWh · 2020: ${f0(p.base)}</em></div>
-<div><small>Change since 2020</small><strong>${year===2020?"–":sgn(p.chg,pct1)}</strong><em>target −${c.cut}%${p.incomplete?" · incomplete":""}</em></div>
-<div><small>Green Mark Platinum</small><strong>${plat.length} / ${ops.length}</strong><em>operating DCs in scope</em></div>
+<div><small>Fleet electricity ${year}</small><strong class="${met}">${f0(p.cur)}</strong><em>MWh · 2020: ${f0(p.base)}</em></div>
+<div><small>Change since 2020</small><strong class="${met}">${year===2020?"–":sgn(p.chg,pct1)}</strong><em>target −${c.cut}%${p.incomplete?" · incomplete":""}</em></div>
+<div><small>Green Mark Platinum</small><strong class="${ops.length?hc(plat.length===ops.length):""}">${plat.length} / ${ops.length}</strong><em>operating DCs in scope</em></div>
 <div><small>2020 baseline estimated</small><strong>${pct(p.base?p.est/p.base:null)}</strong><em>of baseline MWh</em></div>
 </div></div>
 <div class="chart"><div class="bar-tools" style="margin:0"><h3 style="margin-right:auto">What moved fleet electricity (MWh)</h3><button id="pcsv" type="button">Download CSV</button></div>
@@ -329,10 +334,10 @@ ${p.incomplete&&year!==2020?`<p class="note"><strong>Incomplete baseline.</stron
 <section><div class="wrap grid2">
 <div><h2>Emissions and efficiency, ${year}</h2>
 <div class="kpis" style="margin-top:0">
-<div><small>Emissions</small><strong>${f0(s.t)}</strong><em>tCO2e · ${delta(s.t,pv.t,v=>f0(v))}</em></div>
-<div><small>Fleet PUE</small><strong>${f2(s.pue)}</strong><em>energy-weighted · ${s.above} of ${s.nBoth} above ${c.target}</em></div>
-<div><small>Excess above target PUE</small><strong>${f0(s.exT)}</strong><em>tCO2e a year to win back</em></div>
-<div><small>DCs reporting</small><strong>${s.n} / ${[...S.dcs.values()].filter(d=>operating(d,year)).length}</strong><em>operating DCs</em></div>
+<div><small>Emissions</small><strong class="${s.t!=null&&pv.t!=null?hc(s.t<=pv.t):""}">${f0(s.t)}</strong><em>tCO2e · ${delta(s.t,pv.t,v=>f0(v))}</em></div>
+<div><small>Fleet PUE</small><strong class="${pc(s.pue)}">${f2(s.pue)}</strong><em>energy-weighted · ${s.above} of ${s.nBoth} above ${c.target}</em></div>
+<div><small>Excess above target PUE</small><strong class="${s.nBoth?hc(!(s.exT>0)):""}">${f0(s.exT)}</strong><em>tCO2e a year to win back</em></div>
+<div><small>DCs reporting</small><strong class="${hc(s.n>=nOp)}">${s.n} / ${nOp}</strong><em>operating DCs</em></div>
 </div></div>
 <div class="chart"><h3>Emissions 2020–2030 (tCO2e)</h3>
 <div class="bars" style="--n:${YRS.length}">${bars}</div><div class="yrs" style="--n:${YRS.length}">${YRS.map(y=>`<span>${String(y).slice(2)}</span>`).join("")}</div>
@@ -356,7 +361,7 @@ ${bRows.length?`<table class="stack"><thead><tr><th>Barrier</th><th class="n">DC
 </div></div></section>
 <section><div class="wrap grid2">
 <div><h2>PUE by DC, ${year}</h2>${pb||`<p class="empty">Needs facility and IT energy.</p>`}<p class="note">Green line = target ${c.target}. Red = above target. The target is set at 25% IT load; annual PUE is an average, so read this as indicative.</p></div>
-<div><h2>Data gaps</h2>${gaps?`<ul class="gaps">${gaps}</ul>`:`<p>None for ${year}.</p>`}</div>
+<div><h2>Data gaps</h2>${gaps?`<ul class="gaps">${gaps}</ul>`:`<p class="good">None for ${year}.</p>`}</div>
 </div></section>`;
   bindYear();
   $("#bf").onchange=e=>{bf=e.target.value;render()};
@@ -377,14 +382,14 @@ function agencyView(){
   const st=ag?agStatus(ag,year):null,list=ag?issues(ag,year):[],blk=list.filter(i=>i.block);
   const mine=[...S.dcs.values()].filter(d=>d.agency===ag).sort((a,b)=>a.id.localeCompare(b.id));
   const canSubmit=ag&&!blk.length&&!["Submitted","Reviewed"].includes(st.st)&&!S.ro;
-  const rows=mine.map(d=>{const a=S.annual.get(`${d.id}_${year}`),r=a?calc(a):null;return`<tr data-k="dcs:${esc(d.id)}" tabindex="0"><td>${esc(d.id)}</td><td>${esc(d.name||"")}</td><td class="n">${f0(num(a?.fac))}</td><td class="n">${f2(r?.pue)}</td><td>${r?`<span class="tag ${r.sev}">${esc(r.flag)}</span>`:operating(d,year)?`<span class="tag gap">No ${year} row</span>`:esc(d.status||"")}</td><td>${d.gm==="Yes"?"Yes":"No"}</td><td>${d.barriers?.length?esc(d.barriers.join("; ")):needsBarrier(d,year)?`<span class="blk">Needed</span>`:"–"}</td></tr>`}).join("");
+  const rows=mine.map(d=>{const a=S.annual.get(`${d.id}_${year}`),r=a?calc(a):null;return`<tr data-k="dcs:${esc(d.id)}" tabindex="0"><td>${esc(d.id)}</td><td>${esc(d.name||"")}</td><td class="n">${f0(num(a?.fac))}</td><td class="n ${pc(r?.pue)}">${f2(r?.pue)}</td><td>${r?`<span class="tag ${r.sev}">${esc(r.flag)}</span>`:operating(d,year)?`<span class="tag gap">No ${year} row</span>`:esc(d.status||"")}</td><td class="${hc(d.gm==="Yes")}">${d.gm==="Yes"?"Yes":"No"}</td><td>${d.barriers?.length?esc(d.barriers.join("; ")):needsBarrier(d,year)?`<span class="blk">Needed</span>`:"–"}</td></tr>`}).join("");
   $("#main").innerHTML=`<section><div class="wrap">
 <div class="bar-tools"><h2>My agency</h2>${ags.length?`<label style="font-weight:600">Agency <select id="agsel" class="auto">${ags.map(a=>`<option${a===ag?" selected":""}>${esc(a)}</option>`).join("")}</select></label>`:""}${yearSel(ys)}</div>
 ${!ag?`<p class="empty">No data centres yet. Add one under Data centres, import the Excel template, or show the demo data.</p><div class="acts" style="justify-content:flex-start"><button id="imp" type="button">Import Excel template</button></div>`:`
 <div class="panel"><div class="bar-tools" style="margin:0"><div style="margin-right:auto"><h3>${esc(ag)}, ${year} data ${stTag(st.st)}</h3><p class="note" style="margin:6px 0 0">${st.at?`Last change ${day(st.at)} by ${esc(who(st.by))}.`:""} ${esc(st.note)}</p></div>
 <button id="imp" type="button">Import Excel template</button><button id="addy" type="button"${S.ro?" disabled":""}>Add yearly data</button><button id="sub" class="pri" type="button"${canSubmit?"":" disabled"}>Submit ${year}</button></div>
 ${blk.length?`<p class="blk" style="margin:10px 0 0">Add a barrier reason for ${blk.map(i=>esc(i.dc)).join(", ")} before you submit.</p>`:""}</div>
-<div class="grid2"><div><h3>Open issues (${list.length})</h3>${list.length?`<ul class="gaps">${list.map(i=>`<li${i.block?' class="blk"':""}>${esc(i.dc)}: ${esc(i.t)}</li>`).join("")}</ul>`:`<p>None. Ready to submit.</p>`}</div>
+<div class="grid2"><div><h3>Open issues <span class="${hc(!list.length)}">(${list.length})</span></h3>${list.length?`<ul class="gaps">${list.map(i=>`<li${i.block?' class="blk"':""}>${esc(i.dc)}: ${esc(i.t)}</li>`).join("")}</ul>`:`<p>None. Ready to submit.</p>`}</div>
 <div><h3>How this works</h3><p class="note">Enter or import your DCs and their yearly energy in MWh, including 2020. Clear the issues in red, then submit. The central team reviews it and either marks the year reviewed or returns it with a note. Editing after review reopens it.</p></div></div>
 <h3 style="margin-top:24px">Data centres</h3>
 <table class="stack"><thead><tr><th>ID</th><th>Name</th><th class="n">MWh ${year}</th><th class="n">PUE</th><th>Flag</th><th>Platinum</th><th>Barriers</th></tr></thead><tbody>${rows}</tbody></table><p class="note">Click a DC to edit it, including its barriers.</p>`}
@@ -406,7 +411,7 @@ function submissionsView(){
   $("#main").innerHTML=`<section><div class="wrap">
 <div class="bar-tools"><h2>Submissions</h2>${yearSel(ys)}</div>
 ${ags.length?`<div class="cnt">${cnt.map(([s,n])=>`<div><strong>${n}</strong><small>${esc(s)}</small></div>`).join("")}</div>
-<table class="stack"><thead><tr><th>Agency</th><th>Status</th><th class="n">Open issues</th><th>Last change</th><th>Note</th></tr></thead><tbody>${rows.map(r=>`<tr data-k="sub:${esc(r.ag)}" tabindex="0"><td>${esc(r.ag)}</td><td>${stTag(r.st.st)}</td><td class="n">${r.is.length}</td><td>${day(r.st.at)}${r.st.at?" · "+esc(who(r.st.by)):""}</td><td>${esc(r.st.note)}</td></tr>`).join("")}</tbody></table>
+<table class="stack"><thead><tr><th>Agency</th><th>Status</th><th class="n">Open issues</th><th>Last change</th><th>Note</th></tr></thead><tbody>${rows.map(r=>`<tr data-k="sub:${esc(r.ag)}" tabindex="0"><td>${esc(r.ag)}</td><td>${stTag(r.st.st)}</td><td class="n ${hc(!r.is.length)}">${r.is.length}</td><td>${day(r.st.at)}${r.st.at?" · "+esc(who(r.st.by)):""}</td><td>${esc(r.st.note)}</td></tr>`).join("")}</tbody></table>
 <p class="note">Click an agency to see its issues, copy them for a follow-up email, return the submission or mark it reviewed.${reviewer?"":" Only editors can return or review."}</p>`:`<p class="empty">No agencies yet.</p>`}
 </div></section>`;
   bindYear();
@@ -414,7 +419,7 @@ ${ags.length?`<div class="cnt">${cnt.map(([s,n])=>`<div><strong>${n}</strong><sm
 function openReview(ag){
   const st=agStatus(ag,year),list=issues(ag,year),txt=issueText(ag,year,list),k=`${ag}_${year}`;
   $("#frm").innerHTML=`<h2>${esc(ag)}, ${year} ${stTag(st.st)}</h2>
-<h3 style="margin-top:16px">Open issues (${list.length})</h3>${list.length?`<ul class="gaps">${list.map(i=>`<li${i.block?' class="blk"':""}>${esc(i.dc)}: ${esc(i.t)}</li>`).join("")}</ul>`:"<p>None.</p>"}
+<h3 style="margin-top:16px">Open issues <span class="${hc(!list.length)}">(${list.length})</span></h3>${list.length?`<ul class="gaps">${list.map(i=>`<li${i.block?' class="blk"':""}>${esc(i.dc)}: ${esc(i.t)}</li>`).join("")}</ul>`:"<p>None.</p>"}
 <div class="fields"><label class="wide">Note to agency<textarea id="rnote" rows="3">${esc(st.st==="Returned"?st.note:"")}</textarea><small>Required when you return a submission</small></label></div>
 <p class="err" id="ferr"></p>
 <div class="acts"><button type="button" id="rcopy" style="margin-right:auto">Copy issue list</button><button type="button" id="fcan">Close</button><button type="button" id="rret" class="del"${reviewer?"":" disabled"}>Return</button><button type="button" id="rok" class="pri"${reviewer?"":" disabled"}>Mark reviewed</button></div>`;
@@ -429,13 +434,13 @@ function openReview(ag){
 
 function table(kind){
   const T={
-    dcs:{title:"Data centres",fields:DCF,cols:[["ID",d=>d.id],["Name",d=>d.name],["Agency",d=>d.agency],["Status",d=>d.status],["Platinum",d=>d.gm||"–"],["Barriers",d=>d.barriers?.length||"–",1],["IT capacity kW",d=>f0(num(d.cap)),1],["Latest PUE",d=>{const r=latest(d.id);return r?f2(r.r.pue)+" ("+r.a.year+")":"–"},1],["Flag",d=>{const r=latest(d.id);return r?{tag:r.r}:""}]],rows:[...S.dcs.values()]},
-    annual:{title:"Yearly data",fields:ANF,cols:[["DC",a=>a.dc],["Year",a=>a.year],["Type",a=>a.year===2020&&a.basis?a.basis:a.kind],["Facility MWh",a=>f0(num(a.fac)),1],["IT MWh",a=>f0(num(a.it)),1],["PUE",a=>f2(calc(a).pue),1],["WUE L/kWh",a=>f2(calc(a).wue),1],["tCO2e",a=>f0(calc(a).t),1],["Excess tCO2e",a=>f0(calc(a).exT),1],["Flag",a=>({tag:calc(a)})]],rows:[...S.annual.values()]},
+    dcs:{title:"Data centres",fields:DCF,cols:[["ID",d=>d.id],["Name",d=>d.name],["Agency",d=>d.agency],["Status",d=>d.status],["Platinum",d=>d.gm?{v:d.gm,cls:hc(d.gm==="Yes")}:"–"],["Barriers",d=>d.barriers?.length||"–",1],["IT capacity kW",d=>f0(num(d.cap)),1],["Latest PUE",d=>{const r=latest(d.id);return r?{v:f2(r.r.pue)+" ("+r.a.year+")",cls:pc(r.r.pue)}:"–"},1],["Flag",d=>{const r=latest(d.id);return r?{tag:r.r}:""}]],rows:[...S.dcs.values()]},
+    annual:{title:"Yearly data",fields:ANF,cols:[["DC",a=>a.dc],["Year",a=>a.year],["Type",a=>a.year===2020&&a.basis?a.basis:a.kind],["Facility MWh",a=>f0(num(a.fac)),1],["IT MWh",a=>f0(num(a.it)),1],["PUE",a=>{const v=calc(a).pue;return{v:f2(v),cls:pc(v)}},1],["WUE L/kWh",a=>f2(calc(a).wue),1],["tCO2e",a=>f0(calc(a).t),1],["Excess tCO2e",a=>f0(calc(a).exT),1],["Flag",a=>({tag:calc(a)})]],rows:[...S.annual.values()]},
     planned:{title:"Planned DCs",fields:PLF,cols:[["ID",p=>p.id],["Name",p=>p.name],["Agency",p=>p.agency],["TOP",p=>p.top],["CIL MW",p=>p.cil,1],["Target PUE",p=>f2(num(p.pue)),1],["Utilisation",p=>num(p.util)!=null?p.util+"%":"–",1],["By 2030",p=>{const v=plannedCalc(p).in2030;return v==null?"–":v?"Yes":"No"}],["MWh a year",p=>f0(plannedCalc(p).mwh),1],["tCO2e at 2030 factor",p=>{const r=plannedCalc(p),g=gef(2030);return f0(r.mwh!=null&&g?r.mwh*g:null)},1]],rows:[...S.planned.values()]}
   }[kind];
   const q=(tq[kind]||"").toLowerCase();
   const rows=T.rows.filter(r=>!q||Object.values(r).some(v=>String(v).toLowerCase().includes(q))).sort((a,b)=>String(a.id||a.dc).localeCompare(String(b.id||b.dc))||(b.year||0)-(a.year||0));
-  const cell=v=>v&&v.tag?`<span class="tag ${v.tag.sev}">${esc(v.tag.flag)}</span>`:esc(v);
+  const cell=v=>v&&v.cls!=null?`<span class="${v.cls}">${esc(v.v)}</span>`:v&&v.tag?`<span class="tag ${v.tag.sev}">${esc(v.tag.flag)}</span>`:esc(v);
   $("#main").innerHTML=`<section><div class="wrap">
 <div class="bar-tools"><h2>${T.title}</h2><input id="q" type="search" placeholder="Search" aria-label="Search ${T.title}" value="${esc(tq[kind]||"")}" style="max-width:240px"><button id="csv" type="button">Download CSV</button><button id="add" class="pri" type="button"${S.ro?" disabled":""}>Add</button></div>
 ${rows.length?`<div class="${T.cols.length>7?"scroll":""}"><table class="${T.cols.length>7?"":"stack"}"><thead><tr>${T.cols.map(c=>`<th${c[2]?' class="n"':""}>${c[0]}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr data-k="${kind}:${esc(keyOf(kind,r))}" tabindex="0">${T.cols.map(c=>`<td${c[2]?' class="n"':""}>${cell(c[1](r))}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="note">${rows.length} row${rows.length===1?"":"s"}. Click a row to edit.</p>`:`<p class="empty">${q?"No matches.":kind==="annual"&&!S.dcs.size?"Add a data centre first, then its yearly data.":"Nothing here yet. Use Add."}</p>`}
